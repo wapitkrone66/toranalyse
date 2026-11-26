@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.realm
+*.realm.lock
+*.SCDatabase/
+.DS_Store

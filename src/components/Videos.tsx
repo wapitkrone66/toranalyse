@@ -28,7 +28,7 @@ export default function Videos({ data }: { data: Loaded }) {
                         const segs = (st.json as { segments?: { fileName?: string }[] } | null)?.segments ?? [];
                         return segs.map((x) => x.fileName).join(', ');
                       }).join(' | ')}</td>
-                      <td>{v.streams.flatMap((st) => st.files.map((f) => `${f.name} (${fmtBytes(f.size)})`)).join(', ') || '–'}</td>
+                      <td>{v.streams.flatMap((st) => st.files.map((f) => `${f.name} (${f.size < 0 ? 'nicht lesbar' : fmtBytes(f.size)})`)).join(', ') || '–'}</td>
                     </tr>
                   );
                 })}

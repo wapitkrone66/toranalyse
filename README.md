@@ -21,6 +21,23 @@ Laden geht per Drag-and-drop des Pakets, über die Ordnerauswahl, direkt mit `Da
 - eigener, rein lesender Realm-Leser in `src/lib/realm.ts` (keine native Abhängigkeit)
 - `npm run build` erzeugt eine einzige Datei `dist/index.html`, die man weitergeben und direkt öffnen kann
 
+## Auf dem Mac starten (einmalig einrichten)
+
+1. **Node.js** installieren: https://nodejs.org → „LTS“ herunterladen und installieren.
+2. **GitHub Desktop** installieren: https://desktop.github.com → mit dem GitHub-Konto anmelden.
+3. In GitHub Desktop: *File → Clone Repository* → `toranalyse` wählen → *Clone*.
+4. In GitHub Desktop: *Repository → Open in Terminal*, dann einmalig:
+   ```bash
+   npm install
+   ```
+5. Starten:
+   ```bash
+   npm run dev
+   ```
+   und die angezeigte Adresse (http://localhost:5173) in Chrome oder Safari öffnen.
+
+**Neuer Schritt von Claude:** Pull Request auf GitHub ansehen und mergen → in GitHub Desktop *Fetch origin* / *Pull origin* → im Terminal `npm install` (falls neue Pakete) und `npm run dev`.
+
 ## Entwickeln
 
 ```bash

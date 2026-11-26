@@ -20,7 +20,7 @@ export interface LoadedPackage {
   fileCount: number;
 }
 
-interface VFile { path: string; size: number; read: () => Promise<ArrayBuffer> }
+export interface VFile { path: string; size: number; read: () => Promise<ArrayBuffer> }
 
 const isRealm = (p: string) => /(^|\/)Realm\.realm$/.test(p);
 
@@ -51,7 +51,12 @@ async function fromVFiles(files: VFile[], source: string, how: string): Promise<
     }
   }
   await Promise.all(jsonReads);
-  const realm = await realmFile.read();
+  let realm: ArrayBuffer;
+  try {
+    realm = await realmFile.read();
+  } catch {
+    throw new Error('Der Browser konnte die Datenbank im Paket nicht öffnen. Bitte über „Paket als Ordner auswählen“ laden oder im Finder „Paketinhalt zeigen“ → Database → Realm.realm über den zweiten Knopf wählen.');
+  }
   return {
     source, how, realm, realmSize: realm.byteLength,
     videos: [...videos.values()].sort((a, b) => a.folder.localeCompare(b.folder)), fileCount: files.length,
@@ -60,21 +65,38 @@ async function fromVFiles(files: VFile[], source: string, how: string): Promise<
 
 /* ---- Drag-and-drop (Ordner) ---- */
 type Entry = FileSystemEntry;
-async function walk(entry: Entry, base: string, out: VFile[]): Promise<void> {
+
+/**
+ * Dateien und Ordner, die beim Durchlaufen übersprungen werden. Realm legt in
+ * "Realm.realm.management" Named Pipes (FIFOs) und eine Lock-Datei an. Safari
+ * bricht beim Öffnen solcher Einträge mit "A URI supplied to the API was
+ * malformed …" ab, und gebraucht werden sie ohnehin nicht.
+ */
+export const skipEntry = (name: string, isDir: boolean) =>
+  name.startsWith('.') || (isDir && name.endsWith('.management')) || (!isDir && (name.endsWith('.lock') || name.endsWith('.mx')));
+
+const fileOf = (fe: FileSystemFileEntry) => new Promise<File>((res, rej) => fe.file(res, rej));
+
+export async function walk(entry: Entry, base: string, out: VFile[]): Promise<void> {
   if (entry.isFile) {
+    if (skipEntry(entry.name, false)) return;
     const fe = entry as FileSystemFileEntry;
-    const file = await new Promise<File>((res, rej) => fe.file(res, rej));
-    out.push({ path: base + entry.name, size: file.size, read: () => file.arrayBuffer() });
+    const path = base + entry.name;
+    try {
+      const file = await fileOf(fe);
+      out.push({ path, size: file.size, read: () => file.arrayBuffer() });
+    } catch {
+      // Eine einzelne unlesbare Datei soll nicht das ganze Paket blockieren.
+      out.push({ path, size: -1, read: () => Promise.reject(new Error(`Die Datei „${path}“ konnte der Browser nicht öffnen.`)) });
+    }
     return;
   }
+  if (skipEntry(entry.name, true)) return;
   const reader = (entry as FileSystemDirectoryEntry).createReader();
   for (;;) {
     const batch = await new Promise<Entry[]>((res, rej) => reader.readEntries(res, rej));
     if (!batch.length) break;
-    for (const e of batch) {
-      // Videodateien selbst werden nicht gelesen, nur Name und Größe
-      await walk(e, base + entry.name + '/', out);
-    }
+    for (const e of batch) await walk(e, base + entry.name + '/', out);
   }
 }
 
@@ -95,7 +117,9 @@ export async function fromDataTransfer(dt: DataTransfer): Promise<LoadedPackage>
 export async function fromFileList(list: FileList): Promise<LoadedPackage> {
   const arr = [...list];
   if (arr.length === 1 && !arr[0].webkitRelativePath) return fromSingleFile(arr[0]);
-  const files: VFile[] = arr.map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size, read: () => f.arrayBuffer() }));
+  const files: VFile[] = arr
+    .filter((f) => !(f.webkitRelativePath || f.name).split('/').some((part, i, all) => skipEntry(part, i < all.length - 1)))
+    .map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size, read: () => f.arrayBuffer() }));
   const top = (arr[0]?.webkitRelativePath || '').split('/')[0];
   return fromVFiles(files, top || 'Ordner', 'Ordnerauswahl');
 }

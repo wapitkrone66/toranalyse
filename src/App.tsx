@@ -4,7 +4,7 @@ import { fromDataTransfer, fromFileList, type LoadedPackage } from './lib/load';
 import { readRealm, type RealmFile } from './lib/realm';
 import { extractSportsCode, type SportsCodeData } from './lib/sportscode';
 import DropZone from './components/DropZone';
-import RawView from './components/RawView';
+import Players from './components/Players';
 
 export interface Loaded { pkg: LoadedPackage; realm: RealmFile; sc: SportsCodeData | null; scError: string | null }
 
@@ -58,7 +58,7 @@ export default function App() {
             <img className="logo" src={logo} alt="BVB" width={48} height={48} />
             <div>
               <div className="word">Toranalyse</div>
-              <div className="step">Schritt 1 · Rohdaten</div>
+              <div className="step">Tor- und Gegentoranalyse</div>
             </div>
           </div>
           {loaded && (
@@ -69,7 +69,11 @@ export default function App() {
           )}
         </div>
       </header>
-      {loaded ? <RawView data={loaded} /> : (
+      {loaded ? (
+        <main className="wrap">
+          {loaded.scError ? <div className="err">{loaded.scError}</div> : loaded.sc && <Players scenes={loaded.sc.scenes} />}
+        </main>
+      ) : (
         <main className="wrap">
           <DropZone busy={busy} error={error} dragging={dragging} onFiles={onFiles} />
         </main>

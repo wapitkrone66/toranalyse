@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { NONE, type Pick } from './Bars';
+import { NONE, NONE_TEXT, type Pick } from './Bars';
 
 /** Spielfeld mit den Zonen aus dem SportsCode-Label-Window, Angriffsrichtung nach oben. */
 type Rect = [number, number, number, number];
@@ -70,8 +70,8 @@ export default function Pitch({ title, kind, counts, without, pick }: Props) {
       {(without > 0 || unknown.length > 0) && (
         <p className="foot">
           {without > 0 && (pick
-            ? <button type="button" className={`fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{without} ohne Angabe</button>
-            : `${without} ohne Angabe`)}
+            ? <button type="button" className={`fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{NONE_TEXT}: {without}</button>
+            : `${NONE_TEXT}: ${without}`)}
           {unknown.length > 0 && ` · nicht im Raster: ${unknown.map(([z, n]) => `${z} (${n})`).join(', ')}`}
         </p>
       )}

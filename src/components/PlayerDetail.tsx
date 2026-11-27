@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { countGroup, isAssistGroup, isScorerGroup, labelsOf, norm, parsePlayer, partners, pretty, techniqueDetail, type Player } from '../lib/players';
-import Bars, { NONE, type Pick } from './Bars';
+import Bars, { NONE, NONE_TEXT, type Pick } from './Bars';
 import Pitch from './Pitch';
 import { PlayerBadge } from './Players';
 import VideoModal, { type ClipItem } from './VideoModal';
@@ -99,7 +99,7 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
       if (filter?.card === card && filter.key === key) { setFilter(null); return; }
       setFilter({
         card, key, role,
-        text: `${card}: ${key === NONE ? 'ohne Angabe' : format(key)}`,
+        text: `${card}: ${key === NONE ? NONE_TEXT : format(key)}`,
         test: key === NONE ? (s) => labelsOf(s, groups).length === 0 : test ? test(key) : (s) => labelsOf(s, groups).includes(key),
       });
       requestAnimationFrame(() => document.getElementById('szenen')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));

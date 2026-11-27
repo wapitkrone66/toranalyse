@@ -1,7 +1,8 @@
 import { pretty } from '../lib/players';
 
-/** Schlüssel für „ohne Angabe“ beim Anklicken. */
+/** Schlüssel für Szenen ohne Label in dieser Gruppe. */
 export const NONE = '\u0000ohne';
+export const NONE_TEXT = 'Keine Kategorie zugewiesen';
 
 /** Macht Balken anklickbar: ein Klick wählt das Label aus, ein zweiter hebt die Auswahl auf. */
 export interface Pick { selected: string | null; onPick: (key: string) => void }
@@ -13,6 +14,8 @@ export default function Bars({ title, counts, total, without = 0, order = 'count
   const rows = order === 'given' ? [...counts.entries()] : [...counts.entries()].sort(order === 'natural'
     ? (a, b) => a[0].localeCompare(b[0], 'de', { numeric: true })
     : (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de', { numeric: true }));
+  // Szenen ohne Label kommen als eigene, letzte Zeile dazu – aber nur, wenn es welche gibt.
+  if (without > 0) rows.push([NONE, without]);
   const max = Math.max(1, ...rows.map((r) => r[1]));
   return (
     <div className="card">
@@ -23,13 +26,13 @@ export default function Bars({ title, counts, total, without = 0, order = 'count
           {rows.map(([label, n]) => {
             const inner = (
               <>
-                <span className="bl">{format(label)}</span>
+                <span className="bl">{label === NONE ? NONE_TEXT : format(label)}</span>
                 <span className="bt"><span className="bf" style={{ width: `${(100 * n) / max}%` }} /></span>
                 <span className="bv">{n}<small>{total ? ` · ${Math.round((100 * n) / total)} %` : ''}</small></span>
               </>
             );
             return (
-              <li key={label}>
+              <li key={label} className={label === NONE ? 'none' : undefined}>
                 {pick ? (
                   <button type="button" className={`brow${pick.selected === label ? ' sel' : ''}`} aria-pressed={pick.selected === label}
                     title="Szenen dazu anzeigen" onClick={() => pick.onPick(label)}>{inner}</button>
@@ -39,9 +42,6 @@ export default function Bars({ title, counts, total, without = 0, order = 'count
           })}
         </ul>
       ) : <p className="empty">Keine Angaben.</p>}
-      {without > 0 && (pick
-        ? <button type="button" className={`foot fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{without} ohne Angabe</button>
-        : <p className="foot">{without} ohne Angabe</p>)}
     </div>
   );
 }

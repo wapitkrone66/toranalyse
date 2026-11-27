@@ -235,3 +235,5 @@ button.brow.sel .bl{color:var(--yellow);font-weight:700}
 section.panel.off{opacity:.55}
 section.panel.off .panelhead{cursor:default}
 .obhint{margin:8px 0 16px}
+.bars li.none .bl{color:var(--muted);font-style:italic}
+.bars li.none .bf{background:var(--muted)}

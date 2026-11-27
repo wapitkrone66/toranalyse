@@ -3,15 +3,17 @@
 Website zum Visualisieren und Auswerten der Tor- und Gegentoranalyse aus Hudl SportsCode.
 Die Daten werden komplett im Browser gelesen. Nichts wird hochgeladen.
 
-## Stand: Schritt 1 – Rohdaten
+## Stand: Spielerprofile
 
-Ein `.SCDatabase`-Paket laden und alle Daten daraus unverändert anzeigen:
+Nach dem Laden eines `.SCDatabase`-Pakets:
 
-- Übersicht (Szenen, Zeilen, Timelines, Labelgruppen, Videoordner, Tabellen)
-- Szenen mit allen Feldern und einer Spalte pro Labelgruppe
-- Labelgruppen mit Nutzungszahlen
-- Video-Infos (`video.json`, `stream.json`, vorhandene Dateien)
-- jede Tabelle der Realm-Datenbank im Rohformat
+- **Spielerliste:** alle Torschützen und Assistgeber mit Toren, Assists und Scorerpunkten, sortierbar.
+- **Spielerprofil** per Klick: Fuß oder Kopf, Technik im Detail, Abschlusszone, Kontakte, Gegnerdruck,
+  Entstehung, wer vorbereitet hat; bei Assists Assistart, Key-Assist, Assistzone und für wen; alle Szenen.
+
+Spielernamen sind nirgends fest eingetragen. Sie werden aus den Labelgruppen `TORSCHÜTZE` und `ASSIST`
+des jeweiligen Label-Windows gelesen (Format `Nummer_Name`, z. B. `10_Name`), damit jede Mannschaft
+ihr eigenes Paket laden kann. Es zählen nur eigene Tore (`TOR/GEGENTOR: TOR`).
 
 Laden geht per Drag-and-drop des Pakets, über die Ordnerauswahl, direkt mit `Database/Realm.realm` oder mit einer ZIP-Datei des Pakets.
 
@@ -61,5 +63,6 @@ src/
   lib/sportscode.ts    SportsCode-Szenen mit aufgelösten Labels
   lib/load.ts          Paket aus Drag-and-drop, Ordnerauswahl, Datei oder ZIP
   lib/zip.ts           kleiner ZIP-Leser
-  components/          Ansichten (Übersicht, Szenen, Labelgruppen, Videos, Rohe Tabellen)
+  lib/players.ts       Spieler, Tore, Assists und Details aus den Labels
+  components/          Ansichten (Spielerliste, Spielerprofil, Balken, Spielfeld)
 ```

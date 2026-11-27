@@ -72,10 +72,13 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
   const zoneG = g('ABSCHLUSSZONE'), zoneA = a('ASSISTZONE');
   const tech = g('ABSCHLUSSTECHNIK');
   return (
-    <section>
+    <div className="profile">
       <div className="dbar noprint">
         <button type="button" className="back" onClick={onBack}>← Alle Spieler</button>
-        <button type="button" className="btn y" onClick={() => savePdf(p.name || p.label)}>Als PDF speichern</button>
+        <div className="dbtns">
+          <button type="button" className="btn y" onClick={() => savePdf(p.name || p.label)}>Als PDF speichern</button>
+          <button type="button" className="btn x" onClick={onBack} aria-label="Profil schließen" title="Profil schließen">✕</button>
+        </div>
       </div>
       <div className="phead">
         <PlayerBadge p={p} big />
@@ -119,7 +122,7 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
       )}
 
       <div className="grid"><Scenes goals={G} assists={A} clips={clips} playerLabel={p.name || p.label} /></div>
-    </section>
+    </div>
   );
 }
 

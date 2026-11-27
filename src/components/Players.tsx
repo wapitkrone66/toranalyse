@@ -4,6 +4,9 @@ import type { Scene } from '../lib/sportscode';
 import { buildPlayers, type Player } from '../lib/players';
 import PlayerDetail from './PlayerDetail';
 
+/** Zum Anfang des Spieler-Bereichs springen (unter der Navigation). */
+const scrollToTop = () => document.getElementById('spieler')?.scrollIntoView({ block: 'start' });
+
 type Sort = 'scorer' | 'tore' | 'assists' | 'nummer';
 
 export const PlayerBadge = ({ p, big = false }: { p: Player; big?: boolean }) => (
@@ -25,16 +28,15 @@ export default function Players({ scenes, clips }: { scenes: Scene[]; clips: Map
 
   const player = stats.players.find((p) => p.label === selected);
   if (player) {
-    return <PlayerDetail player={player} clips={clips} onBack={() => { setSelected(null); window.scrollTo(0, 0); }} />;
+    return <PlayerDetail player={player} clips={clips} onBack={() => { setSelected(null); scrollToTop(); }} />;
   }
 
-  const open = (p: Player) => { setSelected(p.label); window.scrollTo(0, 0); };
+  const open = (p: Player) => { setSelected(p.label); scrollToTop(); };
 
   return (
-    <section>
+    <div>
       <div className="pagehead">
         <div>
-          <h2>Spieler</h2>
           <p className="lead">
             {stats.ownGoals.length} eigene Tore, {stats.players.length} beteiligte Spieler.
             {stats.goalsWithoutScorer.length > 0 && ` ${stats.goalsWithoutScorer.length} Tore ohne Torschützen-Label.`}
@@ -70,6 +72,6 @@ export default function Players({ scenes, clips }: { scenes: Scene[]; clips: Map
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

@@ -177,3 +177,29 @@ details.raw[open] summary{margin-bottom:10px}
   th,td{max-width:none;padding:4px 6px}
   tr{break-inside:avoid}
 }
+
+/* ---- Navigation und Bereiche ---- */
+.tabs{background:rgba(0,0,0,.96);backdrop-filter:blur(6px)}
+.tabsin a{font-family:var(--display);font-size:1.05rem;text-transform:uppercase;letter-spacing:.05em;padding:12px 14px}
+section.panel{scroll-margin-top:56px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.panelhead{width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:none;border:0;padding:16px 20px;cursor:pointer;text-align:left;color:var(--fg);border-radius:12px}
+.panelhead:hover .ptoggle{color:var(--yellow)}
+.panelhead h2{margin:0}
+.pinfo{color:var(--muted);font-size:.9rem}
+.ptoggle{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:.88rem}
+.chev{display:inline-block;transition:transform .15s;font-size:1.1rem;line-height:1}
+.panel:not(.open) .chev{transform:rotate(-90deg)}
+.panel.open .panelhead{border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.panelbody{padding:18px 20px 22px}
+.panelbody .card{background:var(--panel2)}
+.panelbody .pcard{background:var(--panel2)}
+.panelbody .pcard:hover{background:#1f1d0f}
+.profile{border-top:3px solid var(--yellow);padding-top:14px}
+.dbtns{display:flex;gap:8px}
+.btn.x{padding:8px 12px;line-height:1}
+@media (max-width:600px){.panelhead,.panelbody{padding-inline:14px}}
+@media print{
+  section.panel{border:0;background:none}
+  .panelbody{padding:0}
+  .profile{border-top:0;padding-top:0}
+}

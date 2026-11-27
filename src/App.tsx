@@ -5,6 +5,15 @@ import { readRealm, type RealmFile } from './lib/realm';
 import { extractSportsCode, type SportsCodeData } from './lib/sportscode';
 import DropZone from './components/DropZone';
 import Players from './components/Players';
+import Panel from './components/Panel';
+
+/**
+ * Bereiche der Auswertung. Neue Bereiche (z. B. Entstehung, Abschluss) hier ergänzen:
+ * sie erscheinen dann automatisch in der Navigation oben.
+ */
+const SECTIONS = [
+  { id: 'spieler', title: 'Spieler', render: (l: Loaded) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
+] as const;
 
 export interface Loaded { pkg: LoadedPackage; realm: RealmFile; sc: SportsCodeData | null; scError: string | null }
 
@@ -13,6 +22,15 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [active, setActive] = useState<string>(SECTIONS[0].id);
+
+  const toggle = (id: string) => setClosed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const goTo = (id: string) => {
+    setActive(id);
+    setClosed((c) => { const n = new Set(c); n.delete(id); return n; });
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   const load = useCallback(async (get: () => Promise<LoadedPackage>) => {
     setBusy(true); setError(null);
@@ -21,7 +39,7 @@ export default function App() {
       const realm = readRealm(pkg.realm);
       let sc: SportsCodeData | null = null; let scError: string | null = null;
       try { sc = extractSportsCode(realm); } catch (e) { scError = (e as Error).message; }
-      setLoaded({ pkg, realm, sc, scError });
+      setLoaded({ pkg, realm, sc, scError }); setClosed(new Set()); setActive(SECTIONS[0].id);
       window.scrollTo(0, 0);
     } catch (e) {
       setError((e as Error).message || String(e));
@@ -69,9 +87,23 @@ export default function App() {
           )}
         </div>
       </header>
+      {loaded && !loaded.scError && (
+        <nav className="tabs noprint" aria-label="Bereiche">
+          <div className="wrap tabsin">
+            {SECTIONS.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className={active === s.id ? 'on' : ''}
+                onClick={(e) => { e.preventDefault(); goTo(s.id); }}>{s.title}</a>
+            ))}
+          </div>
+        </nav>
+      )}
       {loaded ? (
         <main className="wrap">
-          {loaded.scError ? <div className="err">{loaded.scError}</div> : loaded.sc && <Players scenes={loaded.sc.scenes} clips={loaded.pkg.clips} />}
+          {loaded.scError ? <div className="err">{loaded.scError}</div> : SECTIONS.map((s) => (
+            <Panel key={s.id} id={s.id} title={s.title} open={!closed.has(s.id)} onToggle={() => toggle(s.id)}>
+              {s.render(loaded)}
+            </Panel>
+          ))}
         </main>
       ) : (
         <main className="wrap">

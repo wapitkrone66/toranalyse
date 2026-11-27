@@ -9,8 +9,6 @@ const third = (l: string) => ({ 1: '1 · eigenes Drittel', 2: '2 · Mittleres Dr
 export default function Overview({ scenes, side }: { scenes: Scene[]; side: GoalType }) {
   const S = scenesOf(scenes, side);
   const word = side === 'tor' ? 'Tore' : 'Gegentore';
-  // Spiele = alle Spiele im Paket, in denen ein Tor oder Gegentor codiert ist
-  const games = new Set(scenes.map((s) => s.timeline || '–'));
   const n = S.length;
   if (!n) return <p className="empty">In diesem Paket sind keine {word} codiert.</p>;
 
@@ -25,11 +23,8 @@ export default function Overview({ scenes, side }: { scenes: Scene[]; side: Goal
     <div>
       <div className="facts">
         <div className="fact y"><div className="l">{word}</div><div className="v">{n}</div></div>
-        <div className="fact"><div className="l">Spiele</div><div className="v">{games.size}</div></div>
-        <div className="fact"><div className="l">{word} pro Spiel</div><div className="v">{(n / games.size).toLocaleString('de-DE', { maximumFractionDigits: 1 })}</div></div>
         {topPhase && <div className="fact"><div className="l">Häufigste Phase</div><div className="v s">{topPhase[0]} · {topPhase[1]} von {n}</div></div>}
       </div>
-      <p className="hint obhint">Spiele = alle Spiele im Paket mit mindestens einem codierten Tor oder Gegentor. Spiele ohne Tore und Gegentore kennt die Datenbank nicht.</p>
 
       <div className="grid">
         <Bars title="Aus welcher Phase" counts={new Map(PHASES.filter((p) => phase.counts.has(p)).map((p) => [p, phase.counts.get(p)!]))}
@@ -40,7 +35,7 @@ export default function Overview({ scenes, side }: { scenes: Scene[]; side: Goal
         <Bars title="Ballbesitzzeit" hint="Dauer des Ballbesitzes bis zum Abschluss" counts={bbz.counts} total={n} without={bbz.without} order="natural" format={sec} />
         <Bars title="Start des Ballbesitzes" hint="Drittel, in dem der Ballbesitz beginnt" counts={start.counts} total={n} without={start.without} order="natural" format={third} />
         <Bars title="Spielminute" counts={minute.counts} total={n} without={minute.without} order="natural" format={(l) => `${l} Min.`} />
-        <Bars title="Pro Spiel" counts={perGame.counts} total={n} without={perGame.without} format={(l) => l} />
+        <Bars title="Nach Spiel" counts={perGame.counts} total={n} without={perGame.without} format={(l) => l} />
       </div>
     </div>
   );

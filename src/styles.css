@@ -40,7 +40,7 @@ section{scroll-margin-top:60px}
 .err{border:1px solid var(--bad);background:rgba(255,107,94,.1);border-radius:8px;padding:12px 16px}
 .busy{color:var(--yellow);font-weight:600}
 /* Übersicht */
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.facts{margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .fact{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
 .fact .l{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .fact .v{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

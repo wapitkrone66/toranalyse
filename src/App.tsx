@@ -6,14 +6,24 @@ import { extractSportsCode, type SportsCodeData } from './lib/sportscode';
 import DropZone from './components/DropZone';
 import Players from './components/Players';
 import Panel from './components/Panel';
+import Overview from './components/Overview';
+import type { GoalType } from './lib/players';
 
 /**
  * Bereiche der Auswertung. Neue Bereiche (z. B. Entstehung, Abschluss) hier ergänzen:
  * sie erscheinen dann automatisch in der Navigation oben.
  */
-const SECTIONS = [
-  { id: 'spieler', title: 'Spieler', render: (l: Loaded) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
-] as const;
+interface SectionDef {
+  id: string;
+  title: string;
+  /** Nur für eigene Tore sinnvoll (z. B. Spieler): bei Gegentoren deaktiviert. */
+  onlyTore?: boolean;
+  render: (l: Loaded, side: GoalType) => JSX.Element | null;
+}
+const SECTIONS: SectionDef[] = [
+  { id: 'uebersicht', title: 'Übersicht', render: (l, side) => l.sc && <Overview scenes={l.sc.scenes} side={side} /> },
+  { id: 'spieler', title: 'Spieler', onlyTore: true, render: (l) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
+];
 
 export interface Loaded { pkg: LoadedPackage; realm: RealmFile; sc: SportsCodeData | null; scError: string | null }
 
@@ -24,6 +34,8 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [active, setActive] = useState<string>(SECTIONS[0].id);
+  /** Tore oder Gegentore – es wird nie beides zusammen angezeigt. */
+  const [side, setSide] = useState<GoalType>('tor');
 
   const toggle = (id: string) => setClosed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const goTo = (id: string) => {
@@ -39,7 +51,7 @@ export default function App() {
       const realm = readRealm(pkg.realm);
       let sc: SportsCodeData | null = null; let scError: string | null = null;
       try { sc = extractSportsCode(realm); } catch (e) { scError = (e as Error).message; }
-      setLoaded({ pkg, realm, sc, scError }); setClosed(new Set()); setActive(SECTIONS[0].id);
+      setLoaded({ pkg, realm, sc, scError }); setClosed(new Set()); setActive(SECTIONS[0].id); setSide('tor');
       window.scrollTo(0, 0);
     } catch (e) {
       setError((e as Error).message || String(e));
@@ -90,18 +102,30 @@ export default function App() {
       {loaded && !loaded.scError && (
         <nav className="tabs noprint" aria-label="Bereiche">
           <div className="wrap tabsin">
-            {SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className={active === s.id ? 'on' : ''}
-                onClick={(e) => { e.preventDefault(); goTo(s.id); }}>{s.title}</a>
-            ))}
+            <div className="sidesw" role="group" aria-label="Tore oder Gegentore">
+              {(['tor', 'gegentor'] as const).map((v) => (
+                <button key={v} type="button" className={side === v ? 'on' : ''} aria-pressed={side === v}
+                  onClick={() => setSide(v)}>{v === 'tor' ? 'Tore' : 'Gegentore'}</button>
+              ))}
+            </div>
+            {SECTIONS.map((s) => {
+              const off = s.onlyTore && side !== 'tor';
+              return (
+                <a key={s.id} href={`#${s.id}`} className={`${active === s.id && !off ? 'on' : ''}${off ? ' off' : ''}`}
+                  aria-disabled={off || undefined} title={off ? 'Nur bei Toren verfügbar' : undefined}
+                  onClick={(e) => { e.preventDefault(); if (!off) goTo(s.id); }}>{s.title}</a>
+              );
+            })}
           </div>
         </nav>
       )}
       {loaded ? (
         <main className="wrap">
           {loaded.scError ? <div className="err">{loaded.scError}</div> : SECTIONS.map((s) => (
-            <Panel key={s.id} id={s.id} title={s.title} open={!closed.has(s.id)} onToggle={() => toggle(s.id)}>
-              {s.render(loaded)}
+            <Panel key={s.id} id={s.id} title={s.title} info={s.onlyTore ? undefined : (side === 'tor' ? 'Tore' : 'Gegentore')}
+              open={!closed.has(s.id)} onToggle={() => toggle(s.id)}
+              disabled={s.onlyTore && side !== 'tor' ? 'Nur bei Toren verfügbar. Oben auf „Tore“ umschalten.' : undefined}>
+              {s.render(loaded, side)}
             </Panel>
           ))}
         </main>

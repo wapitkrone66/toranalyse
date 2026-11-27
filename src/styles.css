@@ -222,3 +222,16 @@ button.brow.sel .bl{color:var(--yellow);font-weight:700}
 .fchip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#2e2a08;border:1px solid var(--yellow);border-radius:6px;padding:8px 12px;font-size:.9rem}
 .fchip b{color:var(--yellow)}
 #szenen{scroll-margin-top:60px}
+
+/* ---- Tore / Gegentore ---- */
+.tabsin{align-items:center}
+.sidesw{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-right:12px;flex:none}
+.sidesw button{background:none;border:0;padding:7px 14px;font-family:var(--display);font-weight:700;font-size:1rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer}
+.sidesw button+button{border-left:1px solid var(--line)}
+.sidesw button:hover{color:var(--fg)}
+.sidesw button.on{background:var(--yellow);color:var(--onyellow)}
+.tabsin a.off{color:#4f4e49;cursor:not-allowed}
+.tabsin a.off:hover{color:#4f4e49}
+section.panel.off{opacity:.55}
+section.panel.off .panelhead{cursor:default}
+.obhint{margin:8px 0 16px}

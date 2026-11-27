@@ -6,11 +6,11 @@ export const NONE = '\u0000ohne';
 /** Macht Balken anklickbar: ein Klick wählt das Label aus, ein zweiter hebt die Auswahl auf. */
 export interface Pick { selected: string | null; onPick: (key: string) => void }
 
-interface Props { title: string; counts: Map<string, number>; total: number; without?: number; order?: 'count' | 'natural'; format?: (l: string) => string; hint?: string; pick?: Pick }
+interface Props { title: string; counts: Map<string, number>; total: number; without?: number; order?: 'count' | 'natural' | 'given'; format?: (l: string) => string; hint?: string; pick?: Pick }
 
 /** Horizontale Balken: ein Balken pro Label, Länge im Verhältnis zur Anzahl Szenen. */
 export default function Bars({ title, counts, total, without = 0, order = 'count', format = pretty, hint, pick }: Props) {
-  const rows = [...counts.entries()].sort(order === 'natural'
+  const rows = order === 'given' ? [...counts.entries()] : [...counts.entries()].sort(order === 'natural'
     ? (a, b) => a[0].localeCompare(b[0], 'de', { numeric: true })
     : (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de', { numeric: true }));
   const max = Math.max(1, ...rows.map((r) => r[1]));

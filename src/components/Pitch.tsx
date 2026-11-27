@@ -1,3 +1,6 @@
+import type { KeyboardEvent } from 'react';
+import { NONE, type Pick } from './Bars';
+
 /** Spielfeld mit den Zonen aus dem SportsCode-Label-Window, Angriffsrichtung nach oben. */
 type Rect = [number, number, number, number];
 interface Layout { vb: string; lines: JSX.Element; zones: Record<string, Rect | { path: string; lx: number; ly: number }> }
@@ -25,9 +28,9 @@ const LAYOUTS: Record<'abschluss' | 'assist', Layout> = {
   },
 };
 
-interface Props { title: string; kind: 'abschluss' | 'assist'; counts: Map<string, number>; without: number }
+interface Props { title: string; kind: 'abschluss' | 'assist'; counts: Map<string, number>; without: number; pick?: Pick }
 
-export default function Pitch({ title, kind, counts, without }: Props) {
+export default function Pitch({ title, kind, counts, without, pick }: Props) {
   const L = LAYOUTS[kind];
   const max = Math.max(1, ...counts.values());
   const known = new Set(Object.keys(L.zones));
@@ -44,8 +47,15 @@ export default function Pitch({ title, kind, counts, without }: Props) {
           const isRect = Array.isArray(r);
           const [cx, cy] = isRect ? [r[0] + r[2] / 2, r[1] + r[3] / 2] : [r.lx, r.ly];
           const dark = op > 0.55;
+          const can = !!pick && n > 0;
+          const sel = pick?.selected === z;
           return (
-            <g key={z}>
+            <g key={z} className={`${can ? 'zclick' : ''}${sel ? ' zsel' : ''}`}
+              {...(can ? {
+                role: 'button', tabIndex: 0, 'aria-pressed': sel, 'aria-label': `Zone ${z}: ${n} Szenen anzeigen`,
+                onClick: () => pick!.onPick(z),
+                onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick!.onPick(z); } },
+              } : {})}>
               <title>{`Zone ${z}: ${n}`}</title>
               {isRect
                 ? <rect x={r[0]} y={r[1]} width={r[2]} height={r[3]} className="zone" fillOpacity={op} />
@@ -59,7 +69,9 @@ export default function Pitch({ title, kind, counts, without }: Props) {
       </svg>
       {(without > 0 || unknown.length > 0) && (
         <p className="foot">
-          {without > 0 && `${without} ohne Angabe`}
+          {without > 0 && (pick
+            ? <button type="button" className={`fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{without} ohne Angabe</button>
+            : `${without} ohne Angabe`)}
           {unknown.length > 0 && ` · nicht im Raster: ${unknown.map(([z, n]) => `${z} (${n})`).join(', ')}`}
         </p>
       )}

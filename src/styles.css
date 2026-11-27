@@ -203,3 +203,22 @@ section.panel{scroll-margin-top:56px;background:var(--panel);border:1px solid va
   .panelbody{padding:0}
   .profile{border-top:0;padding-top:0}
 }
+
+/* ---- Anklickbare Werte ---- */
+.brow{display:grid;grid-template-columns:minmax(90px,42%) 1fr auto;gap:10px;align-items:center;width:100%;font-size:.88rem}
+.bars li{display:block}
+button.brow{background:none;border:1px solid transparent;border-radius:5px;padding:3px 6px;margin:-3px -6px;width:calc(100% + 12px);text-align:left;cursor:pointer;color:var(--fg)}
+button.brow:hover{background:#262410;border-color:#4a4520}
+button.brow.sel{background:#2e2a08;border-color:var(--yellow)}
+button.brow.sel .bl{color:var(--yellow);font-weight:700}
+.fbtn{background:none;border:0;padding:0;color:var(--muted);font-size:.8rem;text-decoration:underline dotted;cursor:pointer;text-align:left}
+.fbtn:hover,.fbtn.sel{color:var(--yellow)}
+.pitch .zclick{cursor:pointer}
+.pitch .zclick:hover .zone{stroke:var(--yellow);stroke-width:2}
+.pitch .zclick:focus-visible{outline:none}
+.pitch .zclick:focus-visible .zone{stroke:#fff;stroke-width:2.5}
+.pitch .zsel .zone{stroke:#fff;stroke-width:3}
+.cnt{color:var(--yellow);margin-left:6px}
+.fchip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#2e2a08;border:1px solid var(--yellow);border-radius:6px;padding:8px 12px;font-size:.9rem}
+.fchip b{color:var(--yellow)}
+#szenen{scroll-margin-top:60px}

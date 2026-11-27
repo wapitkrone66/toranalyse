@@ -51,3 +51,20 @@ describe('Paket per Drag-and-drop', () => {
     expect(skipEntry('Database', true)).toBe(false);
   });
 });
+
+describe('collectClips', () => {
+  it('ordnet Segmentdateien der Szenen-ID zu und ignoriert Metadaten', async () => {
+    const { collectClips } = await import('../src/lib/load');
+    const f = (path: string, size = 10) => ({ path, size, read: async () => new ArrayBuffer(0) });
+    const clips = collectClips([
+      f('P/Videos/AAA/Stream0000/Segment_00001.mov'),
+      f('P/Videos/AAA/Stream0000/Segment_00000.mov'),
+      f('P/Videos/AAA/Stream0000/stream.json'),
+      f('P/Videos/AAA/video.json'),
+      f('P/Videos/BBB/Stream0000/Segment_00000.mov', -1),
+      f('P/Database/Realm.realm'),
+    ], 'P/');
+    expect([...clips.keys()]).toEqual(['AAA']);
+    expect(clips.get('AAA')!.map((x) => x.path.split('/').pop())).toEqual(['Segment_00000.mov', 'Segment_00001.mov']);
+  });
+});

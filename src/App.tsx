@@ -71,7 +71,7 @@ export default function App() {
       </header>
       {loaded ? (
         <main className="wrap">
-          {loaded.scError ? <div className="err">{loaded.scError}</div> : loaded.sc && <Players scenes={loaded.sc.scenes} />}
+          {loaded.scError ? <div className="err">{loaded.scError}</div> : loaded.sc && <Players scenes={loaded.sc.scenes} clips={loaded.pkg.clips} />}
         </main>
       ) : (
         <main className="wrap">

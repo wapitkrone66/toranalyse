@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { buildPlayers, type Player } from '../lib/players';
 import PlayerDetail from './PlayerDetail';
@@ -9,7 +10,7 @@ export const PlayerBadge = ({ p, big = false }: { p: Player; big?: boolean }) =>
   <span className={`badge${big ? ' big' : ''}`} aria-hidden="true">{p.number ?? '–'}</span>
 );
 
-export default function Players({ scenes }: { scenes: Scene[] }) {
+export default function Players({ scenes, clips }: { scenes: Scene[]; clips: Map<string, VFile[]> }) {
   const stats = useMemo(() => buildPlayers(scenes), [scenes]);
   const [sort, setSort] = useState<Sort>('scorer');
   const [selected, setSelected] = useState<string | null>(null);
@@ -24,7 +25,7 @@ export default function Players({ scenes }: { scenes: Scene[] }) {
 
   const player = stats.players.find((p) => p.label === selected);
   if (player) {
-    return <PlayerDetail player={player} onBack={() => { setSelected(null); window.scrollTo(0, 0); }} />;
+    return <PlayerDetail player={player} clips={clips} onBack={() => { setSelected(null); window.scrollTo(0, 0); }} />;
   }
 
   const open = (p: Player) => { setSelected(p.label); window.scrollTo(0, 0); };

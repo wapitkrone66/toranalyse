@@ -1,25 +1,42 @@
+import { useState } from 'react';
+import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { countGroup, isAssistGroup, isScorerGroup, labelsOf, parsePlayer, partners, pretty, techniqueDetail, type Player } from '../lib/players';
 import Bars from './Bars';
 import Pitch from './Pitch';
 import { PlayerBadge } from './Players';
+import VideoModal, { type ClipItem } from './VideoModal';
 
 const is = (...names: string[]) => (g: string) => names.includes(g);
 const playerName = (label: string) => { const p = parsePlayer(label); return p.number ? `#${p.number} ${p.name}` : p.name; };
 const first = (s: Scene, ...names: string[]) => labelsOf(s, is(...names)).map(pretty).join(', ');
 
-function Scenes({ goals, assists }: { goals: Scene[]; assists: Scene[] }) {
+function Scenes({ goals, assists, clips, playerLabel }: { goals: Scene[]; assists: Scene[]; clips: Map<string, VFile[]>; playerLabel: string }) {
   const rows = [...goals.map((s) => ({ s, role: 'Tor' })), ...assists.map((s) => ({ s, role: 'Assist' }))]
     .sort((a, b) => a.s.key - b.s.key);
+  const [open, setOpen] = useState<number | null>(null);
+  const items: ClipItem[] = rows.map(({ s, role }) => ({
+    id: s.id,
+    title: `${role} von ${playerLabel}${first(s, 'SPIELMINUTE') ? ` · ${first(s, 'SPIELMINUTE')}. Min.` : ''}`,
+    sub: [s.timeline, role === 'Tor' ? first(s, 'ABSCHLUSSTECHNIK') : first(s, 'ASSISTART'), s.notes].filter(Boolean).join(' · '),
+  }));
+  const anyVideo = rows.some(({ s }) => clips.has(s.id));
   return (
     <div className="card wide">
       <h3>Alle Szenen</h3>
+      {anyVideo ? <p className="hint noprint">Auf ▶ klicken, um den Clip anzusehen.</p>
+        : <p className="hint noprint">Im geladenen Paket sind keine Videos. Zum Ansehen das ganze .SCDatabase-Paket laden.</p>}
       <div className="tbl">
         <table>
-          <thead><tr><th>Spiel</th><th>Minute</th><th>Rolle</th><th>Mit</th><th>Technik / Assistart</th><th>Zone</th><th>Entstehung</th><th>Notiz</th></tr></thead>
+          <thead><tr><th className="noprint">Video</th><th>Spiel</th><th>Minute</th><th>Rolle</th><th>Mit</th><th>Technik / Assistart</th><th>Zone</th><th>Entstehung</th><th>Notiz</th></tr></thead>
           <tbody>
-            {rows.map(({ s, role }) => (
+            {rows.map(({ s, role }, i) => (
               <tr key={`${role}-${s.key}`}>
+                <td className="noprint">
+                  {clips.has(s.id)
+                    ? <button type="button" className="play" onClick={() => setOpen(i)} aria-label={`Video abspielen: ${items[i].title}`}>▶</button>
+                    : <span className="muted" title="Kein Video im Paket">–</span>}
+                </td>
                 <td>{s.timeline || '–'}</td>
                 <td className="num">{first(s, 'SPIELMINUTE') || '–'}</td>
                 <td><span className={`role ${role === 'Tor' ? 't' : 'a'}`}>{role}</span></td>
@@ -33,11 +50,22 @@ function Scenes({ goals, assists }: { goals: Scene[]; assists: Scene[] }) {
           </tbody>
         </table>
       </div>
+      {open !== null && <VideoModal items={items} index={open} clips={clips} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-export default function PlayerDetail({ player: p, onBack }: { player: Player; onBack: () => void }) {
+/** Druckt nur das Profil; im Druckdialog „Als PDF sichern“ wählen. Der Dateiname kommt aus dem Seitentitel. */
+function savePdf(name: string) {
+  const old = document.title;
+  document.title = `Spielerprofil ${name}`;
+  const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  window.print();
+  setTimeout(restore, 1000);
+}
+
+export default function PlayerDetail({ player: p, clips, onBack }: { player: Player; clips: Map<string, VFile[]>; onBack: () => void }) {
   const G = p.goals, A = p.assists;
   const g = (name: string) => countGroup(G, is(name));
   const a = (name: string) => countGroup(A, is(name));
@@ -45,7 +73,10 @@ export default function PlayerDetail({ player: p, onBack }: { player: Player; on
   const tech = g('ABSCHLUSSTECHNIK');
   return (
     <section>
-      <button type="button" className="back" onClick={onBack}>← Alle Spieler</button>
+      <div className="dbar noprint">
+        <button type="button" className="back" onClick={onBack}>← Alle Spieler</button>
+        <button type="button" className="btn y" onClick={() => savePdf(p.name || p.label)}>Als PDF speichern</button>
+      </div>
       <div className="phead">
         <PlayerBadge p={p} big />
         <div>
@@ -87,7 +118,7 @@ export default function PlayerDetail({ player: p, onBack }: { player: Player; on
         </>
       )}
 
-      <div className="grid"><Scenes goals={G} assists={A} /></div>
+      <div className="grid"><Scenes goals={G} assists={A} clips={clips} playerLabel={p.name || p.label} /></div>
     </section>
   );
 }

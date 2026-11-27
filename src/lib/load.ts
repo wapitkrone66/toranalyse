@@ -18,9 +18,39 @@ export interface LoadedPackage {
   realmSize: number;
   videos: VideoInfo[] | null;
   fileCount: number;
+  /** Videoclips je Szene: Ordnername unter Videos/ (= ID der Szene) -> Segmentdateien in Abspielreihenfolge. */
+  clips: Map<string, VFile[]>;
 }
 
-export interface VFile { path: string; size: number; read: () => Promise<ArrayBuffer> }
+export interface VFile {
+  path: string;
+  size: number;
+  read: () => Promise<ArrayBuffer>;
+  /** Die Datei als Blob, ohne sie komplett in den Speicher zu kopieren (falls möglich). */
+  blob?: () => Promise<Blob>;
+}
+
+const isSegment = (name: string) => /^Segment_\d+\.(mov|mp4|m4v)$/i.test(name);
+
+/** Ordnet die Videodateien im Paket den Szenen zu: Videos/<Szenen-ID>/Stream0000/Segment_00000.mov */
+export function collectClips(files: VFile[], prefix = ''): Map<string, VFile[]> {
+  const byFolder = new Map<string, { stream: string; name: string; f: VFile }[]>();
+  for (const f of files) {
+    if (!f.path.startsWith(prefix) || f.size === -1) continue;
+    const rel = f.path.slice(prefix.length).split('/');
+    if (rel[0] !== 'Videos' || rel.length !== 4 || !isSegment(rel[3])) continue;
+    const list = byFolder.get(rel[1]) ?? [];
+    list.push({ stream: rel[2], name: rel[3], f });
+    byFolder.set(rel[1], list);
+  }
+  const clips = new Map<string, VFile[]>();
+  for (const [folder, list] of byFolder) {
+    // Nur ein Stream (Kamera) – der erste, meist Stream0000
+    const stream = [...new Set(list.map((x) => x.stream))].sort()[0];
+    clips.set(folder, list.filter((x) => x.stream === stream).sort((a, b) => a.name.localeCompare(b.name)).map((x) => x.f));
+  }
+  return clips;
+}
 
 const isRealm = (p: string) => /(^|\/)Realm\.realm$/.test(p);
 
@@ -60,6 +90,7 @@ async function fromVFiles(files: VFile[], source: string, how: string): Promise<
   return {
     source, how, realm, realmSize: realm.byteLength,
     videos: [...videos.values()].sort((a, b) => a.folder.localeCompare(b.folder)), fileCount: files.length,
+    clips: collectClips(files, prefix),
   };
 }
 
@@ -84,7 +115,7 @@ export async function walk(entry: Entry, base: string, out: VFile[]): Promise<vo
     const path = base + entry.name;
     try {
       const file = await fileOf(fe);
-      out.push({ path, size: file.size, read: () => file.arrayBuffer() });
+      out.push({ path, size: file.size, read: () => file.arrayBuffer(), blob: async () => file });
     } catch {
       // Eine einzelne unlesbare Datei soll nicht das ganze Paket blockieren.
       out.push({ path, size: -1, read: () => Promise.reject(new Error(`Die Datei „${path}“ konnte der Browser nicht öffnen.`)) });
@@ -119,7 +150,7 @@ export async function fromFileList(list: FileList): Promise<LoadedPackage> {
   if (arr.length === 1 && !arr[0].webkitRelativePath) return fromSingleFile(arr[0]);
   const files: VFile[] = arr
     .filter((f) => !(f.webkitRelativePath || f.name).split('/').some((part, i, all) => skipEntry(part, i < all.length - 1)))
-    .map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size, read: () => f.arrayBuffer() }));
+    .map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size, read: () => f.arrayBuffer(), blob: async () => f }));
   const top = (arr[0]?.webkitRelativePath || '').split('/')[0];
   return fromVFiles(files, top || 'Ordner', 'Ordnerauswahl');
 }
@@ -138,5 +169,5 @@ export async function fromSingleFile(file: File): Promise<LoadedPackage> {
     throw new Error(`„${file.name}“ ist weder ein SportsCode-Paket noch Realm.realm noch eine ZIP-Datei.`);
   }
   const realm = await file.arrayBuffer();
-  return { source: file.name, how: 'Einzelne Datei Realm.realm (ohne Videoordner)', realm, realmSize: realm.byteLength, videos: null, fileCount: 1 };
+  return { source: file.name, how: 'Einzelne Datei Realm.realm (ohne Videoordner)', realm, realmSize: realm.byteLength, videos: null, fileCount: 1, clips: new Map() };
 }

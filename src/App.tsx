@@ -7,6 +7,7 @@ import DropZone from './components/DropZone';
 import Players from './components/Players';
 import Panel from './components/Panel';
 import Overview from './components/Overview';
+import Shots from './components/Shots';
 import type { GoalType } from './lib/players';
 
 /**
@@ -22,6 +23,7 @@ interface SectionDef {
 }
 const SECTIONS: SectionDef[] = [
   { id: 'uebersicht', title: 'Übersicht', render: (l, side) => l.sc && <Overview scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
+  { id: 'abschluesse', title: 'Abschlüsse', render: (l, side) => l.sc && <Shots scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
   { id: 'spieler', title: 'Spieler', onlyTore: true, render: (l) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
 ];
 

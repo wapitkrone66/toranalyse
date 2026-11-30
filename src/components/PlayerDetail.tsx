@@ -1,6 +1,6 @@
 import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
-import { countGroup, isAssistGroup, isScorerGroup, labelsOf, norm, parsePlayer, partners, pretty, techniqueDetail, type Player } from '../lib/players';
+import { hasTechnique, countGroup, isAssistGroup, isScorerGroup, labelsOf, parsePlayer, partners, pretty, techniqueDetail, type Player } from '../lib/players';
 import Bars from './Bars';
 import Pitch from './Pitch';
 import { PlayerBadge } from './Players';
@@ -46,8 +46,6 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
     test?: (key: string) => (s: Scene) => boolean) => picker.pk(card, { role, groups, format, test });
   const rows: SceneRow[] = [...G.map((s) => ({ s, role: 'Tor' })), ...A.map((s) => ({ s, role: 'Assist' }))].sort((x, y) => x.s.key - y.s.key);
   const name = p.name || p.label;
-  const techTest = (key: string) => (s: Scene) => Object.entries(s.labels).some(([grp, ls]) =>
-    (norm(grp) === 'LINKERFUSS' || norm(grp) === 'RECHTERFUSS') && ls.some((l) => `${pretty(grp)} · ${pretty(l)}` === key));
 
   return (
     <div className="profile">
@@ -76,7 +74,7 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
           <h3 className="sec">Tore <span>{G.length}</span></h3>
           <div className="grid">
             <Bars title="Fuß oder Kopf" counts={tech.counts} total={G.length} without={tech.without} pick={pk('Fuß oder Kopf', 'Tor', is('ABSCHLUSSTECHNIK'))} />
-            <Bars title="Technik im Detail" counts={techniqueDetail(G)} total={G.length} pick={pk('Technik', 'Tor', is('LINKERFUSS', 'RECHTERFUSS'), (l) => l, techTest)} />
+            <Bars title="Technik im Detail" counts={techniqueDetail(G)} total={G.length} pick={pk('Technik', 'Tor', is('LINKERFUSS', 'RECHTERFUSS'), (l) => l, hasTechnique)} />
             <Pitch title="Abschlusszone" kind="abschluss" counts={zoneG.counts} without={zoneG.without} pick={pk('Abschlusszone', 'Tor', is('ABSCHLUSSZONE'), (z) => `Zone ${z}`)} />
             <Bars title="Kontakte vor dem Abschluss" order="natural" {...cw(g('ABSCHLUSSKONTAKTE'))} total={G.length} pick={pk('Kontakte', 'Tor', is('ABSCHLUSSKONTAKTE'))} />
             <Bars title="Gegnerdruck" {...cw(g('GEGNERDRUCK'))} total={G.length} pick={pk('Gegnerdruck', 'Tor', is('GEGNERDRUCK'))} />

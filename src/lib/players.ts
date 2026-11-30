@@ -120,6 +120,15 @@ export function techniqueDetail(scenes: Scene[]) {
   return counts;
 }
 
+const isFootGroup = (g: string) => { const n = norm(g); return n === 'LINKERFUSS' || n === 'RECHTERFUSS'; };
+
+/** Technik-Schlüssel einer Szene, z. B. ["Linker Fuß · Innenseite"]. */
+export const techniquesOf = (s: Scene) =>
+  Object.entries(s.labels).filter(([g]) => isFootGroup(g)).flatMap(([g, ls]) => [...new Set(ls)].map((l) => `${pretty(g)} · ${pretty(l)}`));
+
+/** Filter für einen Wert aus techniqueDetail(). */
+export const hasTechnique = (key: string) => (s: Scene) => techniquesOf(s).includes(key);
+
 /** Partner: bei Toren die Assistgeber, bei Assists die Torschützen. */
 export function partners(scenes: Scene[], match: (g: string) => boolean) {
   const counts = new Map<string, number>();

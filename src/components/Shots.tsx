@@ -2,9 +2,11 @@ import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { countGroup, isScorerGroup, labelsOf, parsePlayer, pretty, techniqueDetail, techniquesOf, hasTechnique, type GoalType } from '../lib/players';
 import { countBy, firstLabel, scenesOf } from '../lib/stats';
-import Bars from './Bars';
+import Bars, { NONE } from './Bars';
+import Insights from './Insights';
+import { insights, type Dim } from '../lib/insights';
 import Pitch from './Pitch';
-import Scenes, { usePicker, type Column, type SceneRow } from './SceneList';
+import Scenes, { usePicker, type Column, type PickOpts, type SceneRow } from './SceneList';
 
 const is = (...names: string[]) => (g: string) => names.includes(g);
 const first = (s: Scene, group: string) => labelsOf(s, is(group)).map(pretty).join(', ');
@@ -30,6 +32,28 @@ export default function Shots({ scenes, side, clips }: { scenes: Scene[]; side: 
   const techS = sub('Technik');
   const pk = picker.pk;
 
+  const F = S.filter((s) => picker.passes(s));
+  const O: Record<string, PickOpts> = {
+    Abschlusszone: { groups: is('ABSCHLUSSZONE'), format: (z) => `Zone ${z}` },
+    Strafraum: { format: (l) => l, test: (k) => (s) => boxOf(s) === k, noneTest: (s) => boxOf(s) === null },
+    'Fuß oder Kopf': { groups: is('ABSCHLUSSTECHNIK') },
+    Technik: { format: (l) => l, test: hasTechnique },
+    Kontakte: { groups: is('ABSCHLUSSKONTAKTE') },
+    Gegnerdruck: { groups: is('GEGNERDRUCK') },
+  };
+  const lab = (g: string) => (s: Scene) => labelsOf(s, is(g));
+  const dims: Dim[] = ([
+    { family: 'zone', card: 'Abschlusszone', label: 'Abschlusszone', values: lab('ABSCHLUSSZONE'), format: (z: string) => `Zone ${z}`, compare: true },
+    { family: 'zone', card: 'Strafraum', label: 'Abschluss', values: (s: Scene) => { const b = boxOf(s); return b ? [b] : []; }, compare: true, gaps: false },
+    { family: 'fuss', card: 'Fuß oder Kopf', label: 'Abschluss mit', values: lab('ABSCHLUSSTECHNIK'), format: pretty, compare: true },
+    { family: 'fuss', card: 'Technik', label: 'Technik', values: techniquesOf, compare: true, gaps: false },
+    { card: 'Kontakte', label: 'Kontakte vor dem Abschluss', values: lab('ABSCHLUSSKONTAKTE'), compare: true },
+    { card: 'Gegnerdruck', label: 'Gegnerdruck', values: lab('GEGNERDRUCK'), format: pretty, compare: true },
+  ] as Dim[]).filter((d) => !picker.filters.some((f) => f.card === d.card));
+  const otherSide = side === 'tor' ? 'gegentor' : 'tor';
+  const ins = insights(F, dims, { one, many: word, dat: `${word}n` },
+    { scenes: scenesOf(scenes, otherSide).filter((s) => picker.passes(s)), w: { one: '', many: otherSide === 'tor' ? 'Tore' : 'Gegentore', dat: '' } }, NONE);
+
   const columns: Column[] = [
     { head: 'Spiel', cell: ({ s }) => s.timeline || '–' },
     { head: 'Minute', cls: 'num', cell: ({ s }) => first(s, 'SPIELMINUTE') || '–' },
@@ -51,19 +75,20 @@ export default function Shots({ scenes, side, clips }: { scenes: Scene[]; side: 
           title: `${one}${side === 'tor' && players(labelsOf(s, isScorerGroup)) ? ` von ${players(labelsOf(s, isScorerGroup))}` : ''}${firstLabel(s, 'SPIELMINUTE') ? ` · ${firstLabel(s, 'SPIELMINUTE')}. Min.` : ''}`,
           sub: [s.timeline, ...techniquesOf(s), first(s, 'ABSCHLUSSZONE') && `Zone ${first(s, 'ABSCHLUSSZONE')}`, s.notes].filter(Boolean).join(' · '),
         })} />
+      <Insights items={ins} n={F.length} picker={picker} opts={O} />
       <div className="grid">
         <Pitch title="Abschlusszone" kind="abschluss" counts={zone.counts} without={zone.without}
-          pick={pk('Abschlusszone', { groups: is('ABSCHLUSSZONE'), format: (z) => `Zone ${z}` })} />
+          pick={pk('Abschlusszone', O['Abschlusszone'])} />
         <Bars title="Strafraum" hint="Zone 1–10 im Strafraum, Zone 11 außerhalb" counts={box.counts} total={boxS.length} without={box.without} format={(l) => l}
-          pick={pk('Strafraum', { format: (l) => l, test: (k) => (s) => boxOf(s) === k, noneTest: (s) => boxOf(s) === null })} />
+          pick={pk('Strafraum', O['Strafraum'])} />
         <Bars title="Fuß oder Kopf" counts={tech.counts} total={tech.total} without={tech.without}
-          pick={pk('Fuß oder Kopf', { groups: is('ABSCHLUSSTECHNIK') })} />
+          pick={pk('Fuß oder Kopf', O['Fuß oder Kopf'])} />
         <Bars title="Technik im Detail" counts={techniqueDetail(techS)} total={techS.length} format={(l) => l}
-          pick={pk('Technik', { format: (l) => l, test: hasTechnique })} />
+          pick={pk('Technik', O['Technik'])} />
         <Bars title="Kontakte vor dem Abschluss" order="natural" counts={contacts.counts} total={contacts.total} without={contacts.without}
-          pick={pk('Kontakte', { groups: is('ABSCHLUSSKONTAKTE') })} />
+          pick={pk('Kontakte', O['Kontakte'])} />
         <Bars title="Gegnerdruck" hint="Druck auf den Schützen beim Abschluss" counts={press.counts} total={press.total} without={press.without}
-          pick={pk('Gegnerdruck', { groups: is('GEGNERDRUCK') })} />
+          pick={pk('Gegnerdruck', O['Gegnerdruck'])} />
       </div>
     </div>
   );

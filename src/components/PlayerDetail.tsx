@@ -1,10 +1,12 @@
 import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { hasTechnique, countGroup, isAssistGroup, isScorerGroup, labelsOf, parsePlayer, partners, pretty, techniqueDetail, type Player } from '../lib/players';
-import Bars from './Bars';
+import Bars, { NONE } from './Bars';
+import Insights from './Insights';
+import { insights, type Dim } from '../lib/insights';
 import Pitch from './Pitch';
 import { PlayerBadge } from './Players';
-import Scenes, { PrintTable, usePicker, type Column, type SceneRow } from './SceneList';
+import Scenes, { PrintTable, usePicker, type Column, type PickOpts, type SceneRow } from './SceneList';
 
 const is = (...names: string[]) => (g: string) => names.includes(g);
 const playerName = (label: string) => { const p = parsePlayer(label); return p.number ? `#${p.number} ${p.name}` : p.name; };
@@ -52,6 +54,29 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
   const techS = subG('Technik'), vorS = subG('Vorbereitet von');
   const art = a('Assistart', 'ASSISTART'), key = a('Key-Assist', 'KEYASSIST'), zoneA = a('Assistzone', 'ASSISTZONE'), fuerS = subA('Vorlagen für');
 
+  // Auffälligkeiten zu den Toren des Spielers
+  const O: Record<string, PickOpts> = {
+    'Fuß oder Kopf': { role: 'Tor', groups: is('ABSCHLUSSTECHNIK') },
+    Technik: { role: 'Tor', format: (l) => l, test: hasTechnique },
+    Abschlusszone: { role: 'Tor', groups: is('ABSCHLUSSZONE'), format: (z) => `Zone ${z}` },
+    Kontakte: { role: 'Tor', groups: is('ABSCHLUSSKONTAKTE') },
+    Gegnerdruck: { role: 'Tor', groups: is('GEGNERDRUCK') },
+    Entstehung: { role: 'Tor', groups: is('SCHWIERIGKEITSGRAD') },
+    'Vorbereitet von': { role: 'Tor', groups: isAssistGroup, format: playerName },
+  };
+  const lab = (gr: string) => (s: Scene) => labelsOf(s, is(gr));
+  const dims: Dim[] = ([
+    { family: 'fuss', card: 'Fuß oder Kopf', label: 'Abschluss mit', values: lab('ABSCHLUSSTECHNIK'), format: pretty },
+    { family: 'fuss', card: 'Technik', label: 'Technik', values: (s: Scene) => techniqueDetail([s]).size ? [...techniqueDetail([s]).keys()] : [], gaps: false },
+    { card: 'Abschlusszone', label: 'Abschlusszone', values: lab('ABSCHLUSSZONE'), format: (z: string) => `Zone ${z}` },
+    { card: 'Kontakte', label: 'Kontakte vor dem Abschluss', values: lab('ABSCHLUSSKONTAKTE') },
+    { card: 'Gegnerdruck', label: 'Gegnerdruck', values: lab('GEGNERDRUCK'), format: pretty },
+    { card: 'Entstehung', label: 'Entstehung', values: lab('SCHWIERIGKEITSGRAD'), format: pretty },
+    { card: 'Vorbereitet von', label: 'Vorbereitet von', values: (s: Scene) => labelsOf(s, isAssistGroup), format: playerName, gaps: false },
+  ] as Dim[]).filter((d) => !picker.filters.some((f) => f.card === d.card));
+  const FG = G.filter((s) => picker.passes(s, 'Tor'));
+  const ins = insights(FG, dims, { one: 'Tor', many: 'Tore', dat: 'Toren' }, undefined, NONE);
+
   return (
     <div className="profile">
       <div className="dbar noprint">
@@ -79,6 +104,8 @@ export default function PlayerDetail({ player: p, clips, onBack }: { player: Pla
           title: `${role} von ${name}${first(s, 'SPIELMINUTE') ? ` · ${first(s, 'SPIELMINUTE')}. Min.` : ''}`,
           sub: [s.timeline, role === 'Tor' ? first(s, 'ABSCHLUSSTECHNIK') : first(s, 'ASSISTART'), s.notes].filter(Boolean).join(' · '),
         })} />
+
+      {G.length > 0 && <Insights items={ins} n={FG.length} picker={picker} opts={O} />}
 
       {G.length > 0 && (
         <>

@@ -11,6 +11,11 @@ export interface ClipInfo { title: string; sub?: string }
 /** Ein aktiver Filter aus einer Card, z. B. „Fuß oder Kopf: Linker Fuß“. */
 export interface Filter { card: string; key: string; role?: string; text: string; test: (s: Scene) => boolean }
 
+export interface PickOpts {
+  groups?: (g: string) => boolean; role?: string; format?: (l: string) => string;
+  test?: (key: string) => (s: Scene) => boolean; noneTest?: (s: Scene) => boolean;
+}
+
 /**
  * Filter einer Ansicht. Pro Card kann ein Wert gewählt sein; Werte aus verschiedenen
  * Cards gelten zusammen (UND). Ein zweiter Klick auf denselben Wert nimmt ihn wieder raus.
@@ -22,10 +27,7 @@ export function usePicker(resetKey: unknown) {
   const passes = (s: Scene, role?: string, exceptCard?: string) =>
     filters.every((f) => f.card === exceptCard || ((!f.role || f.role === role) && f.test(s)));
 
-  const pk = (card: string, opts: {
-    groups?: (g: string) => boolean; role?: string; format?: (l: string) => string;
-    test?: (key: string) => (s: Scene) => boolean; noneTest?: (s: Scene) => boolean;
-  }): Pick => ({
+  const pk = (card: string, opts: PickOpts): Pick => ({
     selected: filters.find((f) => f.card === card)?.key ?? null,
     onPick: (key) => setFilters((fs) => {
       const rest = fs.filter((f) => f.card !== card);

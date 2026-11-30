@@ -65,8 +65,9 @@ function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (cur !== null && e.key === 'ArrowLeft' && cur > 0) setCur(cur - 1);
-      if (cur !== null && e.key === 'ArrowRight' && cur < rows.length - 1) setCur(cur + 1);
+      // ← → spulen im Video; ↑ ↓ wechseln die Szene
+      if (cur !== null && e.key === 'ArrowUp') { e.preventDefault(); if (cur > 0) setCur(cur - 1); }
+      if (cur !== null && e.key === 'ArrowDown') { e.preventDefault(); if (cur < rows.length - 1) setCur(cur + 1); }
     };
     window.addEventListener('keydown', key);
     const prev = document.body.style.overflow;
@@ -88,10 +89,11 @@ function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
         {r && info && (
           <>
             <ClipPlayer id={r.s.id} files={clips.get(r.s.id) ?? []} />
+            <p className="vkeys">Tasten: Leertaste Start/Pause · ← → 1 s spulen (mit Umschalt 5 s) · , . ein Bild · ↑ ↓ Szene wechseln · Esc schließen</p>
             <div className="vnav">
-              <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur! - 1)}>← Vorherige</button>
+              <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur! - 1)} title="Vorherige Szene (↑)">↑ Vorherige Szene</button>
               <div className="vnow"><b>{info.title}</b>{info.sub && <span className="muted"> · {info.sub}</span>}<span className="muted"> ({cur! + 1}/{rows.length})</span></div>
-              <button type="button" className="btn" disabled={cur === rows.length - 1} onClick={() => setCur(cur! + 1)}>Nächste →</button>
+              <button type="button" className="btn" disabled={cur === rows.length - 1} onClick={() => setCur(cur! + 1)} title="Nächste Szene (↓)">Nächste Szene ↓</button>
             </div>
           </>
         )}

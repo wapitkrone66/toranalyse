@@ -259,3 +259,23 @@ section.panel.off .panelhead{cursor:default}
   body.print-profile main > section.panel:not(#spieler){display:none !important}
   body.print-profile .profile{margin-top:0}
 }
+
+/* ---- Videosteuerung ---- */
+.clip{display:flex;flex-direction:column;gap:8px;flex:none}
+.vplayer video{cursor:pointer}
+.vctl{display:flex;flex-direction:column;gap:8px}
+.scrub{width:100%;height:28px;accent-color:var(--yellow);cursor:pointer;margin:0}
+.scrub::-webkit-slider-runnable-track{height:8px;background:#333;border-radius:4px}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--yellow);margin-top:-6px;border:2px solid #000}
+.scrub{-webkit-appearance:none;appearance:none;background:transparent}
+.scrub::-moz-range-track{height:8px;background:#333;border-radius:4px}
+.scrub::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--yellow);border:2px solid #000}
+.vbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vb{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-weight:600;font-size:.85rem;cursor:pointer;color:var(--fg);font-variant-numeric:tabular-nums}
+.vb:hover{border-color:var(--yellow)}
+.vb.on{background:var(--yellow);color:var(--onyellow);border-color:var(--yellow)}
+.vb.play-b{min-width:48px;background:var(--yellow);color:var(--onyellow);border-color:var(--yellow)}
+.vtime{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;margin:0 6px}
+.vspeed{display:flex;gap:4px;margin-left:auto}
+.vkeys{margin:0;color:var(--muted);font-size:.75rem}
+.vbox .vplayer{max-height:50vh}

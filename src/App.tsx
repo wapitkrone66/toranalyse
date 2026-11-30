@@ -21,7 +21,7 @@ interface SectionDef {
   render: (l: Loaded, side: GoalType) => JSX.Element | null;
 }
 const SECTIONS: SectionDef[] = [
-  { id: 'uebersicht', title: 'Übersicht', render: (l, side) => l.sc && <Overview scenes={l.sc.scenes} side={side} /> },
+  { id: 'uebersicht', title: 'Übersicht', render: (l, side) => l.sc && <Overview scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
   { id: 'spieler', title: 'Spieler', onlyTore: true, render: (l) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
 ];
 

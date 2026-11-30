@@ -237,3 +237,4 @@ section.panel.off .panelhead{cursor:default}
 .obhint{margin:8px 0 16px}
 .bars li.none .bl{color:var(--muted);font-style:italic}
 .bars li.none .bf{background:var(--muted)}
+.scenes{scroll-margin-top:60px}

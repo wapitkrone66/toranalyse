@@ -16,7 +16,7 @@ const PHASE_GROUPS: Record<Phase, string[]> = {
   Standard: ['STANDARD', 'ECKE', 'FREISTOSS', 'EINWURF', 'ELFMETER'],
 };
 /** Die Gruppe, deren Labels die Unterphase angeben (z. B. Umschalten → Gegenpressing). */
-const PHASE_MAIN: Record<Phase, string> = { Ballbesitz: 'BALLBESITZ', Umschaltspiel: 'UMSCHALTEN', Standard: 'STANDARD' };
+export const PHASE_MAIN: Record<Phase, string> = { Ballbesitz: 'BALLBESITZ', Umschaltspiel: 'UMSCHALTEN', Standard: 'STANDARD' };
 
 export const PHASES = Object.keys(PHASE_GROUPS) as Phase[];
 

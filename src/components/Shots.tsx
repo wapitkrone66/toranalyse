@@ -4,7 +4,7 @@ import { countGroup, isScorerGroup, labelsOf, parsePlayer, pretty, techniqueDeta
 import { countBy, firstLabel, scenesOf } from '../lib/stats';
 import Bars from './Bars';
 import Pitch from './Pitch';
-import SceneList, { usePicker, type Column, type SceneRow } from './SceneList';
+import Scenes, { usePicker, type Column, type SceneRow } from './SceneList';
 
 const is = (...names: string[]) => (g: string) => names.includes(g);
 const first = (s: Scene, group: string) => labelsOf(s, is(group)).map(pretty).join(', ');
@@ -14,16 +14,20 @@ const boxOf = (s: Scene) => { const z = firstLabel(s, 'ABSCHLUSSZONE'); return z
 
 /** Bereich „Abschlüsse“: wie, wo und unter welchen Bedingungen abgeschlossen wurde. */
 export default function Shots({ scenes, side, clips }: { scenes: Scene[]; side: GoalType; clips: Map<string, VFile[]> }) {
-  const picker = usePicker('ab-szenen', side);
+  const picker = usePicker(side);
   const S = scenesOf(scenes, side);
   const word = side === 'tor' ? 'Tore' : 'Gegentore';
   const one = side === 'tor' ? 'Tor' : 'Gegentor';
   const n = S.length;
   if (!n) return <p className="empty">In diesem Paket sind keine {word} codiert.</p>;
 
-  const g = (name: string) => countGroup(S, is(name));
-  const tech = g('ABSCHLUSSTECHNIK'), zone = g('ABSCHLUSSZONE'), contacts = g('ABSCHLUSSKONTAKTE'), press = g('GEGNERDRUCK');
-  const box = countBy(S, boxOf);
+  // Jede Card zählt die Szenen, die zu den Filtern der anderen Cards passen.
+  const sub = (card: string) => picker.subset(S, card);
+  const g = (card: string, name: string) => ({ ...countGroup(sub(card), is(name)), total: sub(card).length });
+  const tech = g('Fuß oder Kopf', 'ABSCHLUSSTECHNIK'), zone = g('Abschlusszone', 'ABSCHLUSSZONE');
+  const contacts = g('Kontakte', 'ABSCHLUSSKONTAKTE'), press = g('Gegnerdruck', 'GEGNERDRUCK');
+  const boxS = sub('Strafraum'), box = countBy(boxS, boxOf);
+  const techS = sub('Technik');
   const pk = picker.pk;
 
   const columns: Column[] = [
@@ -41,25 +45,25 @@ export default function Shots({ scenes, side, clips }: { scenes: Scene[]; side: 
 
   return (
     <div>
+      <Scenes title={`Abschlüsse ${word}`} picker={picker} rows={rows} columns={columns} clips={clips}
+        unit={(k) => `${k} ${k === 1 ? one : word}`}
+        clip={({ s }) => ({
+          title: `${one}${side === 'tor' && players(labelsOf(s, isScorerGroup)) ? ` von ${players(labelsOf(s, isScorerGroup))}` : ''}${firstLabel(s, 'SPIELMINUTE') ? ` · ${firstLabel(s, 'SPIELMINUTE')}. Min.` : ''}`,
+          sub: [s.timeline, ...techniquesOf(s), first(s, 'ABSCHLUSSZONE') && `Zone ${first(s, 'ABSCHLUSSZONE')}`, s.notes].filter(Boolean).join(' · '),
+        })} />
       <div className="grid">
         <Pitch title="Abschlusszone" kind="abschluss" counts={zone.counts} without={zone.without}
           pick={pk('Abschlusszone', { groups: is('ABSCHLUSSZONE'), format: (z) => `Zone ${z}` })} />
-        <Bars title="Strafraum" hint="Zone 1–10 im Strafraum, Zone 11 außerhalb" counts={box.counts} total={n} without={box.without} format={(l) => l}
+        <Bars title="Strafraum" hint="Zone 1–10 im Strafraum, Zone 11 außerhalb" counts={box.counts} total={boxS.length} without={box.without} format={(l) => l}
           pick={pk('Strafraum', { format: (l) => l, test: (k) => (s) => boxOf(s) === k, noneTest: (s) => boxOf(s) === null })} />
-        <Bars title="Fuß oder Kopf" counts={tech.counts} total={n} without={tech.without}
+        <Bars title="Fuß oder Kopf" counts={tech.counts} total={tech.total} without={tech.without}
           pick={pk('Fuß oder Kopf', { groups: is('ABSCHLUSSTECHNIK') })} />
-        <Bars title="Technik im Detail" counts={techniqueDetail(S)} total={n} format={(l) => l}
+        <Bars title="Technik im Detail" counts={techniqueDetail(techS)} total={techS.length} format={(l) => l}
           pick={pk('Technik', { format: (l) => l, test: hasTechnique })} />
-        <Bars title="Kontakte vor dem Abschluss" order="natural" counts={contacts.counts} total={n} without={contacts.without}
+        <Bars title="Kontakte vor dem Abschluss" order="natural" counts={contacts.counts} total={contacts.total} without={contacts.without}
           pick={pk('Kontakte', { groups: is('ABSCHLUSSKONTAKTE') })} />
-        <Bars title="Gegnerdruck" hint="Druck auf den Schützen beim Abschluss" counts={press.counts} total={n} without={press.without}
+        <Bars title="Gegnerdruck" hint="Druck auf den Schützen beim Abschluss" counts={press.counts} total={press.total} without={press.without}
           pick={pk('Gegnerdruck', { groups: is('GEGNERDRUCK') })} />
-        <SceneList id="ab-szenen" rows={rows} columns={columns} filter={picker.filter} onClear={picker.clear} clips={clips}
-          unit={(k) => `${k} ${k === 1 ? one : word}`}
-          clip={({ s }) => ({
-            title: `${one}${side === 'tor' && players(labelsOf(s, isScorerGroup)) ? ` von ${players(labelsOf(s, isScorerGroup))}` : ''}${firstLabel(s, 'SPIELMINUTE') ? ` · ${firstLabel(s, 'SPIELMINUTE')}. Min.` : ''}`,
-            sub: [s.timeline, ...techniquesOf(s), first(s, 'ABSCHLUSSZONE') && `Zone ${first(s, 'ABSCHLUSSZONE')}`, s.notes].filter(Boolean).join(' · '),
-          })} />
       </div>
     </div>
   );

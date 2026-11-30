@@ -3,82 +3,169 @@ import type { VFile } from '../lib/load';
 import type { Scene } from '../lib/sportscode';
 import { labelsOf, pretty } from '../lib/players';
 import { NONE, NONE_TEXT, type Pick } from './Bars';
-import VideoModal, { type ClipItem } from './VideoModal';
+import ClipPlayer from './ClipPlayer';
 
 export interface SceneRow { s: Scene; role?: string }
 export interface Column { head: string; cell: (r: SceneRow) => ReactNode; cls?: string }
-/** Ausgewählter Wert in einer Card, z. B. „Fuß oder Kopf: Linker Fuß“. */
+export interface ClipInfo { title: string; sub?: string }
+/** Ein aktiver Filter aus einer Card, z. B. „Fuß oder Kopf: Linker Fuß“. */
 export interface Filter { card: string; key: string; role?: string; text: string; test: (s: Scene) => boolean }
 
 /**
- * Hält den Filter einer Ansicht. pk() macht eine Card anklickbar: ein Klick zeigt in der
- * Szenenliste nur die Szenen mit diesem Wert, ein zweiter Klick hebt den Filter wieder auf.
+ * Filter einer Ansicht. Pro Card kann ein Wert gewählt sein; Werte aus verschiedenen
+ * Cards gelten zusammen (UND). Ein zweiter Klick auf denselben Wert nimmt ihn wieder raus.
  */
-export function usePicker(listId: string, resetKey: unknown) {
-  const [filter, setFilter] = useState<Filter | null>(null);
-  useEffect(() => { setFilter(null); }, [resetKey]);
+export function usePicker(resetKey: unknown) {
+  const [filters, setFilters] = useState<Filter[]>([]);
+  useEffect(() => { setFilters([]); }, [resetKey]);
+
+  const passes = (s: Scene, role?: string, exceptCard?: string) =>
+    filters.every((f) => f.card === exceptCard || ((!f.role || f.role === role) && f.test(s)));
+
   const pk = (card: string, opts: {
     groups?: (g: string) => boolean; role?: string; format?: (l: string) => string;
     test?: (key: string) => (s: Scene) => boolean; noneTest?: (s: Scene) => boolean;
   }): Pick => ({
-    selected: filter?.card === card ? filter.key : null,
-    onPick: (key) => {
-      if (filter?.card === card && filter.key === key) { setFilter(null); return; }
+    selected: filters.find((f) => f.card === card)?.key ?? null,
+    onPick: (key) => setFilters((fs) => {
+      const rest = fs.filter((f) => f.card !== card);
+      if (fs.some((f) => f.card === card && f.key === key)) return rest;
       const { groups = () => false, role, format = pretty, test, noneTest } = opts;
-      setFilter({
+      return [...rest, {
         card, key, role,
         text: `${card}: ${key === NONE ? NONE_TEXT : format(key)}`,
         test: key === NONE
           ? noneTest ?? ((s) => labelsOf(s, groups).length === 0)
           : test ? test(key) : (s) => labelsOf(s, groups).includes(key),
-      });
-      requestAnimationFrame(() => document.getElementById(listId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    },
+      }];
+    }),
   });
-  return { filter, clear: () => setFilter(null), pk };
+
+  return {
+    filters, pk, passes,
+    /**
+     * Szenen für eine Card: alle anderen Filter angewendet, der eigene nicht (damit man umschalten kann).
+     * Filter einer anderen Rolle (z. B. Assist-Filter für eine Tor-Card) zählen hier nicht.
+     */
+    subset: (scenes: Scene[], card: string, role?: string) => scenes.filter((s) =>
+      filters.every((f) => f.card === card || (role && f.role && f.role !== role) || f.test(s))),
+    remove: (card: string) => setFilters((fs) => fs.filter((f) => f.card !== card)),
+    clear: () => setFilters([]),
+  };
+}
+export type Picker = ReturnType<typeof usePicker>;
+
+/** Popup mit den gefilterten Szenen; ein Klick auf eine Szene spielt den Clip oben im Popup. */
+function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
+  title: string; filters: Filter[]; rows: SceneRow[]; columns: Column[]; clips: Map<string, VFile[]>;
+  clip: (r: SceneRow) => ClipInfo; onClose: () => void;
+}) {
+  const firstVideo = rows.findIndex((r) => clips.has(r.s.id));
+  const [cur, setCur] = useState<number | null>(firstVideo >= 0 ? firstVideo : null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (cur !== null && e.key === 'ArrowLeft' && cur > 0) setCur(cur - 1);
+      if (cur !== null && e.key === 'ArrowRight' && cur < rows.length - 1) setCur(cur + 1);
+    };
+    window.addEventListener('keydown', key);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+  }, [cur, rows.length, onClose]);
+  const r = cur !== null ? rows[cur] : null;
+  const info = r ? clip(r) : null;
+  return (
+    <div className="vmodal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="vbox">
+        <div className="vhead">
+          <div>
+            <div className="vtitle">{title}</div>
+            {filters.length > 0 && <div className="vsub">{filters.map((f) => f.text).join(' · ')}</div>}
+          </div>
+          <button type="button" className="btn" onClick={onClose} aria-label="Schließen">✕</button>
+        </div>
+        {r && info && (
+          <>
+            <ClipPlayer id={r.s.id} files={clips.get(r.s.id) ?? []} />
+            <div className="vnav">
+              <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur! - 1)}>← Vorherige</button>
+              <div className="vnow"><b>{info.title}</b>{info.sub && <span className="muted"> · {info.sub}</span>}<span className="muted"> ({cur! + 1}/{rows.length})</span></div>
+              <button type="button" className="btn" disabled={cur === rows.length - 1} onClick={() => setCur(cur! + 1)}>Nächste →</button>
+            </div>
+          </>
+        )}
+        {!rows.length ? <p className="empty">Keine Szenen für diese Filter.</p> : (
+          <div className="tbl mtbl">
+            <table>
+              <thead><tr><th>Clip</th>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr key={`${row.role ?? ''}-${row.s.key}`} className={i === cur ? 'cur' : undefined}>
+                    <td>
+                      {clips.has(row.s.id)
+                        ? <button type="button" className="play" onClick={() => setCur(i)} aria-label={`Clip abspielen: ${clip(row).title}`}>▶</button>
+                        : <span className="muted" title="Kein Video im Paket">–</span>}
+                    </td>
+                    {columns.map((c) => <td key={c.head} className={c.cls}>{c.cell(row)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
-/** Tabelle der Szenen mit ▶ zum Abspielen des Clips; zeigt nur die gefilterten Szenen. */
-export default function SceneList({ id, rows: all, columns, filter, onClear, clips, clip, unit }: {
-  id: string; rows: SceneRow[]; columns: Column[]; filter: Filter | null; onClear: () => void;
-  clips: Map<string, VFile[]>; clip: (r: SceneRow) => Omit<ClipItem, 'id'>;
-  /** Bezeichnung für die Anzahl, z. B. (n, role) => "3 Tore". */
-  unit: (n: number, role?: string) => string;
+/**
+ * Filterleiste eines Bereichs (bleibt beim Scrollen oben stehen) mit Knopf, der die
+ * passenden Szenen samt Clips in einem Popup öffnet. Die Seite scrollt dabei nicht.
+ */
+export default function Scenes({ picker, rows: all, columns, clips, clip, unit, title }: {
+  picker: Picker; rows: SceneRow[]; columns: Column[]; clips: Map<string, VFile[]>;
+  clip: (r: SceneRow) => ClipInfo; unit: (n: number) => string; title: string;
 }) {
-  const rows = all.filter((r) => !filter || ((!filter.role || r.role === filter.role) && filter.test(r.s)));
-  const [open, setOpen] = useState<number | null>(null);
-  useEffect(() => { setOpen(null); }, [filter]);
-  const items: ClipItem[] = rows.map((r) => ({ id: r.s.id, ...clip(r) }));
+  const rows = all.filter((r) => picker.passes(r.s, r.role));
+  const [open, setOpen] = useState(false);
   const anyVideo = all.some(({ s }) => clips.has(s.id));
   return (
-    <div className="card wide scenes" id={id}>
-      <h3>{filter ? 'Szenen' : 'Alle Szenen'} <span className="cnt">{rows.length}</span></h3>
-      {filter && (
-        <div className="fchip">
-          <span>Gefiltert: <b>{filter.text}</b> · {unit(rows.length, filter.role)}</span>
-          <button type="button" className="btn noprint" onClick={onClear}>Alle Szenen zeigen ✕</button>
-        </div>
-      )}
-      {anyVideo ? <p className="hint noprint">Auf einen Wert in den Cards klicken, um nur diese Szenen zu sehen. Auf ▶ klicken, um den Clip anzusehen.</p>
-        : <p className="hint noprint">Im geladenen Paket sind keine Videos. Zum Ansehen das ganze .SCDatabase-Paket laden.</p>}
-      <div className="tbl">
-        <table>
-          <thead><tr><th className="noprint">Video</th>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={`${r.role ?? ''}-${r.s.key}`}>
-                <td className="noprint">
-                  {clips.has(r.s.id)
-                    ? <button type="button" className="play" onClick={() => setOpen(i)} aria-label={`Video abspielen: ${items[i].title}`}>▶</button>
-                    : <span className="muted" title="Kein Video im Paket">–</span>}
-                </td>
-                {columns.map((c) => <td key={c.head} className={c.cls}>{c.cell(r)}</td>)}
-              </tr>
+    <>
+      <div className="fbar noprint">
+        <div className="fchips">
+          {picker.filters.length === 0
+            ? <span className="muted">Kein Filter. Werte in den Cards anklicken, um zu filtern (mehrere möglich).</span>
+            : picker.filters.map((f) => (
+              <button key={f.card} type="button" className="chip" onClick={() => picker.remove(f.card)} title="Filter entfernen">
+                {f.text} <span aria-hidden="true">✕</span>
+              </button>
             ))}
-          </tbody>
-        </table>
+          {picker.filters.length > 1 && <button type="button" className="chip clear" onClick={picker.clear}>Alle entfernen</button>}
+        </div>
+        <button type="button" className="btn y" onClick={() => setOpen(true)} disabled={!rows.length}>
+          {unit(rows.length)} {anyVideo ? 'ansehen ▶' : 'anzeigen'}
+        </button>
       </div>
-      {open !== null && items[open] && <VideoModal items={items} index={open} clips={clips} onIndex={setOpen} onClose={() => setOpen(null)} />}
+      {open && <ScenesModal title={`${title} · ${unit(rows.length)}`} filters={picker.filters} rows={rows} columns={columns}
+        clips={clips} clip={clip} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Tabelle der (gefilterten) Szenen nur für Druck/PDF. */
+export function PrintTable({ picker, rows: all, columns }: { picker: Picker; rows: SceneRow[]; columns: Column[] }) {
+  const rows = all.filter((r) => picker.passes(r.s, r.role));
+  return (
+    <div className="card wide printonly">
+      <h3>{picker.filters.length ? 'Szenen' : 'Alle Szenen'} <span className="cnt">{rows.length}</span></h3>
+      {picker.filters.length > 0 && <p className="hint">Gefiltert: {picker.filters.map((f) => f.text).join(' · ')}</p>}
+      <div className="tbl"><table>
+        <thead><tr>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
+        <tbody>{rows.map((row) => (
+          <tr key={`${row.role ?? ''}-${row.s.key}`}>{columns.map((c) => <td key={c.head} className={c.cls}>{c.cell(row)}</td>)}</tr>
+        ))}</tbody>
+      </table></div>
     </div>
   );
 }

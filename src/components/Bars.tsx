@@ -41,7 +41,7 @@ export default function Bars({ title, counts, total, without = 0, order = 'count
             );
           })}
         </ul>
-      ) : <p className="empty">Keine Angaben.</p>}
+      ) : <p className="empty">Keine Einträge.</p>}
     </div>
   );
 }

@@ -354,3 +354,14 @@ section.panel.off .panelhead{cursor:default}
 .nameedit{background:var(--panel2);border:1px solid var(--yellow);border-radius:5px;padding:4px 8px;width:130px;color:var(--fg)}
 .vbox .drop{padding:32px 16px}
 .vbox .help{display:none}
+/* ---- Zugangscode ---- */
+.lock{min-height:100vh;display:grid;place-items:center;padding:16px}
+.lockbox{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:32px 40px;width:min(100%,340px)}
+.lockbox .word{font-family:var(--display);font-weight:800;font-size:1.6rem;text-transform:uppercase;color:var(--yellow)}
+.lockin{font-size:2rem;letter-spacing:.5em;text-align:center;width:200px;padding:8px 0 8px .5em;background:var(--panel2);border:2px solid var(--line);border-radius:8px;color:var(--fg)}
+.lockin:focus{outline:none;border-color:var(--yellow)}
+.lockin.wrong{border-color:#ff8c7a}
+.lockbox .hint{margin:0}
+.lockbtn{padding:6px 10px;font-size:.8rem;color:var(--muted)}
+.lockbtn.alone{margin-left:auto}
+@media print{.lockbtn{display:none}}

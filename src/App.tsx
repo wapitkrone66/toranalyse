@@ -11,6 +11,7 @@ import Shots from './components/Shots';
 import Assists from './components/Assists';
 import type { GoalType } from './lib/players';
 import { packageName } from './lib/naming';
+import { lockAgain } from './components/Lock';
 import type { Compare } from './components/Analysis';
 
 /**
@@ -134,6 +135,7 @@ export default function App() {
               <button className="btn" type="button" onClick={() => { setLoaded(null); setCmpL(null); setError(null); }}>Anderes Paket laden</button>
             </div>
           )}
+          <button className={`btn lockbtn${loaded ? '' : ' alone'}`} type="button" onClick={lockAgain} title="Auf diesem Gerät wieder sperren">Sperren</button>
         </div>
       </header>
       {loaded && !loaded.scError && (

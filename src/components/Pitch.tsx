@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { NONE, NONE_TEXT, type Pick } from './Bars';
+import { NONE, NONE_TEXT, type CmpCounts, type Pick } from './Bars';
 
 /** Spielfeld mit den Zonen aus dem SportsCode-Label-Window, Angriffsrichtung nach oben. */
 type Rect = [number, number, number, number];
@@ -28,27 +28,33 @@ const LAYOUTS: Record<'abschluss' | 'assist', Layout> = {
   },
 };
 
-interface Props { title: string; kind: 'abschluss' | 'assist'; counts: Map<string, number>; without: number; pick?: Pick }
+interface Props {
+  title: string; kind: 'abschluss' | 'assist'; counts: Map<string, number>; without: number; pick?: Pick;
+  /** Vergleich: zweites Feld daneben, Werte als Anteil vom jeweiligen Gesamtwert. */
+  cmp?: CmpCounts; total?: number; names?: [string, string];
+}
 
-export default function Pitch({ title, kind, counts, without, pick }: Props) {
+function Field({ kind, counts, title, pick, pctOf, max, caption }: {
+  kind: 'abschluss' | 'assist'; counts: Map<string, number>; title: string; pick?: Pick;
+  /** Wenn gesetzt: Anteil in Prozent anzeigen (Gesamtwert). */
+  pctOf?: number; max: number; caption?: string;
+}) {
   const L = LAYOUTS[kind];
-  const max = Math.max(1, ...counts.values());
-  const known = new Set(Object.keys(L.zones));
-  const unknown = [...counts.entries()].filter(([z]) => !known.has(z));
+  const val = (n: number) => (pctOf ? (100 * n) / pctOf : n);
   return (
-    <div className="card">
-      <h3>{title}</h3>
-      <svg className="pitch" viewBox={L.vb} role="img" aria-label={title}>
+    <figure className="pfig">
+      <svg className="pitch" viewBox={L.vb} role="img" aria-label={caption ? `${title} ${caption}` : title}>
         <rect x="10" y="10" width={kind === 'abschluss' ? 280 : 220} height={kind === 'abschluss' ? 230 : 300} className="turf" />
         {L.lines}
         {Object.entries(L.zones).map(([z, r]) => {
           const n = counts.get(z) ?? 0;
-          const op = n ? 0.25 + 0.7 * (n / max) : 0;
+          const op = n ? 0.25 + 0.7 * (val(n) / max) : 0;
           const isRect = Array.isArray(r);
           const [cx, cy] = isRect ? [r[0] + r[2] / 2, r[1] + r[3] / 2] : [r.lx, r.ly];
           const dark = op > 0.55;
           const can = !!pick && n > 0;
           const sel = pick?.selected === z;
+          const shown = pctOf ? `${Math.round(val(n))}%` : String(n);
           return (
             <g key={z} className={`${can ? 'zclick' : ''}${sel ? ' zsel' : ''}`}
               {...(can ? {
@@ -56,22 +62,50 @@ export default function Pitch({ title, kind, counts, without, pick }: Props) {
                 onClick: () => pick!.onPick(z),
                 onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick!.onPick(z); } },
               } : {})}>
-              <title>{`Zone ${z}: ${n}`}</title>
+              <title>{`Zone ${z}: ${n}${pctOf ? ` (${Math.round(val(n))} %)` : ''}`}</title>
               {isRect
                 ? <rect x={r[0]} y={r[1]} width={r[2]} height={r[3]} className="zone" fillOpacity={op} />
                 : <path d={r.path} className="zone" fillOpacity={op * 0.8} />}
               {n > 0
-                ? <><text x={cx} y={cy + 2} className={`zn${dark ? ' dk' : ''}`}>{n}</text><text x={cx} y={cy + 14} className={`zl${dark ? ' dk' : ''}`}>Zone {z}</text></>
+                ? <><text x={cx} y={cy + 2} className={`zn${dark ? ' dk' : ''}${pctOf ? ' zp' : ''}`}>{shown}</text><text x={cx} y={cy + 14} className={`zl${dark ? ' dk' : ''}`}>Zone {z}</text></>
                 : <text x={cx} y={cy + 4} className="z0">{z}</text>}
             </g>
           );
         })}
       </svg>
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
+
+export default function Pitch({ title, kind, counts, without, pick, cmp, total = 0, names }: Props) {
+  const known = new Set(Object.keys(LAYOUTS[kind].zones));
+  const unknown = [...counts.entries()].filter(([z]) => !known.has(z));
+  const noneBtn = (n: number) => (pick
+    ? <button type="button" className={`fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{NONE_TEXT}: {n}</button>
+    : `${NONE_TEXT}: ${n}`);
+  if (cmp) {
+    const share = (m: Map<string, number>, t: number) => Math.max(0, ...[...m.values()].map((n) => (t ? (100 * n) / t : 0)));
+    const max = Math.max(1e-9, share(counts, total), share(cmp.counts, cmp.total));
+    return (
+      <div className="card wide2">
+        <h3>{title}</h3>
+        <p className="hint">Anteil an allen Szenen des jeweiligen Pakets</p>
+        <div className="pfields">
+          <Field kind={kind} counts={counts} title={title} pick={pick} pctOf={total || 1} max={max} caption={names?.[0]} />
+          <Field kind={kind} counts={cmp.counts} title={title} pick={pick} pctOf={cmp.total || 1} max={max} caption={names?.[1]} />
+        </div>
+        {(without > 0 || cmp.without > 0) && <p className="foot">{noneBtn(without)} · im Vergleichspaket {cmp.without}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="card">
+      <h3>{title}</h3>
+      <Field kind={kind} counts={counts} title={title} pick={pick} max={Math.max(1, ...counts.values())} />
       {(without > 0 || unknown.length > 0) && (
         <p className="foot">
-          {without > 0 && (pick
-            ? <button type="button" className={`fbtn${pick.selected === NONE ? ' sel' : ''}`} aria-pressed={pick.selected === NONE} onClick={() => pick.onPick(NONE)}>{NONE_TEXT}: {without}</button>
-            : `${NONE_TEXT}: ${without}`)}
+          {without > 0 && noneBtn(without)}
           {unknown.length > 0 && ` · nicht im Raster: ${unknown.map(([z, n]) => `${z} (${n})`).join(', ')}`}
         </p>
       )}

@@ -58,12 +58,18 @@ export function usePicker(resetKey: unknown) {
 export type Picker = ReturnType<typeof usePicker>;
 
 /** Popup mit den gefilterten Szenen; ein Klick auf eine Szene spielt den Clip oben im Popup. */
-function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
-  title: string; filters: Filter[]; rows: SceneRow[]; columns: Column[]; clips: Map<string, VFile[]>;
+export interface SceneSet { name: string; rows: SceneRow[]; clips: Map<string, VFile[]> }
+
+function ScenesModal({ title, filters, sets, columns, clip, onClose }: {
+  title: string; filters: Filter[]; sets: SceneSet[]; columns: Column[];
   clip: (r: SceneRow) => ClipInfo; onClose: () => void;
 }) {
-  const firstVideo = rows.findIndex((r) => clips.has(r.s.id));
-  const [cur, setCur] = useState<number | null>(firstVideo >= 0 ? firstVideo : null);
+  // Im Vergleich: oben umschalten zwischen aktuellem Paket und Vergleichspaket
+  const [si, setSi] = useState(0);
+  const { rows, clips } = sets[si];
+  const firstOf = (i: number) => { const x = sets[i].rows.findIndex((r) => sets[i].clips.has(r.s.id)); return x >= 0 ? x : null; };
+  const [cur, setCur] = useState<number | null>(firstOf(0));
+  const pickSet = (i: number) => { setSi(i); setCur(firstOf(i)); };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -88,9 +94,18 @@ function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
           </div>
           <button type="button" className="btn" onClick={onClose} aria-label="Schließen">✕</button>
         </div>
+        {sets.length > 1 && (
+          <div className="sidesw settabs" role="tablist" aria-label="Paket">
+            {sets.map((st, i) => (
+              <button key={i} type="button" role="tab" aria-selected={si === i} className={si === i ? 'on' : ''} onClick={() => pickSet(i)}>
+                {st.name} ({st.rows.length})
+              </button>
+            ))}
+          </div>
+        )}
         {r && info && (
           <>
-            <ClipPlayer id={r.s.id} files={clips.get(r.s.id) ?? []} />
+            <ClipPlayer key={si} id={`${si}-${r.s.id}`} files={clips.get(r.s.id) ?? []} />
             <p className="vkeys">Tasten: Leertaste Start/Pause · ← → 1 s spulen (mit Umschalt 5 s) · , . ein Bild · ↑ ↓ Szene wechseln · Esc schließen</p>
             <div className="vnav">
               <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur! - 1)} title="Vorherige Szene (↑)">↑ Vorherige Szene</button>
@@ -127,11 +142,15 @@ function ScenesModal({ title, filters, rows, columns, clips, clip, onClose }: {
  * Filterleiste eines Bereichs (bleibt beim Scrollen oben stehen) mit Knopf, der die
  * passenden Szenen samt Clips in einem Popup öffnet. Die Seite scrollt dabei nicht.
  */
-export default function Scenes({ picker, rows: all, columns, clips, clip, unit, title }: {
+export default function Scenes({ picker, rows: all, columns, clips, clip, unit, title, cmp, nameA }: {
   picker: Picker; rows: SceneRow[]; columns: Column[]; clips: Map<string, VFile[]>;
   clip: (r: SceneRow) => ClipInfo; unit: (n: number) => string; title: string;
+  /** Vergleichspaket: Szenen werden mit denselben Filtern gefiltert. */
+  cmp?: SceneSet; nameA?: string;
 }) {
   const rows = all.filter((r) => picker.passes(r.s, r.role));
+  const rowsB = cmp ? cmp.rows.filter((r) => picker.passes(r.s, r.role)) : [];
+  const sets: SceneSet[] = [{ name: nameA ?? 'Aktuell', rows, clips }, ...(cmp ? [{ ...cmp, rows: rowsB }] : [])];
   const [open, setOpen] = useState(false);
   const anyVideo = all.some(({ s }) => clips.has(s.id));
   return (
@@ -147,12 +166,12 @@ export default function Scenes({ picker, rows: all, columns, clips, clip, unit, 
             ))}
           {picker.filters.length > 1 && <button type="button" className="chip clear" onClick={picker.clear}>Alle entfernen</button>}
         </div>
-        <button type="button" className="btn y" onClick={() => setOpen(true)} disabled={!rows.length}>
-          {unit(rows.length)} {anyVideo ? 'ansehen ▶' : 'anzeigen'}
+        <button type="button" className="btn y" onClick={() => setOpen(true)} disabled={!rows.length && !rowsB.length}>
+          {unit(rows.length)}{cmp ? ` · ${rowsB.length} im Vergleich` : ''} {anyVideo ? 'ansehen ▶' : 'anzeigen'}
         </button>
       </div>
-      {open && <ScenesModal title={`${title} · ${unit(rows.length)}`} filters={picker.filters} rows={rows} columns={columns}
-        clips={clips} clip={clip} onClose={() => setOpen(false)} />}
+      {open && <ScenesModal title={`${title} · ${unit(rows.length)}`} filters={picker.filters} sets={sets} columns={columns}
+        clip={clip} onClose={() => setOpen(false)} />}
     </>
   );
 }

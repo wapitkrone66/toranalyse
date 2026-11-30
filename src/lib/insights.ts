@@ -24,7 +24,7 @@ export interface Dim {
   family?: string;
 }
 
-export interface Insight { kind: 'dominanz' | 'kombination' | 'vergleich' | 'luecke'; text: string; strength: number; picks: { card: string; key: string }[] }
+export interface Insight { kind: 'dominanz' | 'kombination' | 'vergleich' | 'luecke' | 'veraenderung'; text: string; strength: number; picks: { card: string; key: string }[] }
 /** Wörter für die Sätze: many = „Tore“ (… der Tore), dat = „Toren“ (… von 17 Toren). */
 export interface Words { one: string; many: string; dat: string }
 
@@ -130,4 +130,33 @@ export function insights(F: Scene[], dims: Dim[], w: Words, other?: { scenes: Sc
     if (x.kind === 'luecke' && gaps++ >= 1) return false;
     seen.add(sig); return true;
   }).slice(0, 5);
+}
+
+/**
+ * Vergleich zweier Pakete: größte Veränderungen der Anteile (in Prozentpunkten).
+ * Beide Pakete brauchen mindestens MIN_SCENES Szenen, Unterschiede unter 15 Punkten zählen nicht.
+ */
+export function changeInsights(A: Scene[], B: Scene[], dims: Dim[], w: Words, nameB: string): Insight[] {
+  if (A.length < MIN_SCENES || B.length < MIN_SCENES) return [];
+  const out: Insight[] = [];
+  for (const d of dims) {
+    if (d.compare === false) continue;
+    const ma = count(A, d).m, mb = count(B, d).m;
+    for (const k of new Set([...ma.keys(), ...mb.keys()])) {
+      const ca = ma.get(k) ?? 0, cb = mb.get(k) ?? 0;
+      const pa = ca / A.length, pb = cb / B.length;
+      const diff = Math.round(pa * 100) - Math.round(pb * 100);
+      if (Math.abs(diff) < 15 || Math.max(ca, cb) < MIN_COUNT) continue;
+      out.push({
+        kind: 'veraenderung',
+        text: `${d.label} „${d.format ? d.format(k) : k}“: ${pct(pa)} der ${w.many}, in ${nameB} ${pct(pb)} (${diff > 0 ? '+' : '−'}${Math.abs(diff)} Prozentpunkte).`,
+        strength: Math.abs(diff) / 100 + 0.05,
+        picks: [{ card: d.card, key: k }],
+      });
+    }
+  }
+  const seen = new Set<string>();
+  return out.sort((a, b) => b.strength - a.strength).filter((x) => {
+    const sig = x.picks[0].card; if (seen.has(sig)) return false; seen.add(sig); return true;
+  }).slice(0, 3);
 }

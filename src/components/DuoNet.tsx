@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 import type { Scene } from '../lib/sportscode';
 import { isAssistGroup, isScorerGroup, labelsOf, norm, parsePlayer } from '../lib/players';
 import type { Pick } from './Bars';
@@ -18,7 +18,7 @@ export const duoText = (k: string) => k.split(SEP).map((l) => { const p = parseP
  * Spielerduo-Netz: Spieler als Kreise, Linien von Vorlagengeber zu Torschütze.
  * Linienstärke = Anzahl Tore des Duos. Ein Klick auf eine Linie filtert auf das Duo.
  */
-export default function DuoNet({ scenes, pick }: { scenes: Scene[]; pick: Pick }) {
+export default function DuoNet({ scenes, pick, title = 'Spielerduos' }: { scenes: Scene[]; pick: Pick; title?: string }) {
   const edges = new Map<string, number>();
   for (const s of scenes) for (const d of duosOf(s)) edges.set(d, (edges.get(d) ?? 0) + 1);
   const involve = new Map<string, number>();
@@ -34,19 +34,20 @@ export default function DuoNet({ scenes, pick }: { scenes: Scene[]; pick: Pick }
   const maxI = Math.max(1, ...involve.values());
   const rad = (p: string) => 13 + 9 * (involve.get(p)! / maxI);
   const sel = pick.selected;
+  const mid = `duo-arrow-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const selPlayers = sel ? sel.split(SEP) : [];
 
-  if (!edges.size) return <div className="card wide"><h3>Spielerduos</h3><p className="empty">Keine Tore mit Torschütze und Assistgeber.</p></div>;
+  if (!edges.size) return <div className="card wide"><h3>{title}</h3><p className="empty">Keine Tore mit Torschütze und Assistgeber.</p></div>;
 
   const onKey = (k: string) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.onPick(k); } };
 
   return (
     <div className="card wide">
-      <h3>Spielerduos</h3>
+      <h3>{title}</h3>
       <p className="hint">Wer legt wem auf? Linie vom Vorlagengeber zum Torschützen, je dicker, desto mehr Tore. Linie anklicken, um die Szenen zu filtern.</p>
       <svg className="duonet" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Spielerduo-Netz">
         <defs>
-          <marker id="duo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+          <marker id={mid} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
             <path d="M0 0 L10 5 L0 10 z" className="duo-head" />
           </marker>
         </defs>
@@ -67,7 +68,7 @@ export default function DuoNet({ scenes, pick }: { scenes: Scene[]; pick: Pick }
               onClick={() => pick.onPick(k)} onKeyDown={onKey(k)}>
               <title>{`${duoText(k)}: ${c} ${c === 1 ? 'Tor' : 'Tore'}`}</title>
               <path d={d} className="duo-hit" />
-              <path d={d} className="duo-line" strokeWidth={2 + 6 * (c / maxE)} markerEnd="url(#duo-arrow)" />
+              <path d={d} className="duo-line" strokeWidth={2 + 6 * (c / maxE)} markerEnd={`url(#${mid})`} />
               {c > 1 && <text x={qx} y={qy + 4} className="duo-c">{c}</text>}
             </g>
           );

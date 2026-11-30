@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import logo from './assets/logo.png';
 import { fromDataTransfer, fromFileList, type LoadedPackage } from './lib/load';
 import { readRealm, type RealmFile } from './lib/realm';
@@ -10,6 +10,8 @@ import Overview from './components/Overview';
 import Shots from './components/Shots';
 import Assists from './components/Assists';
 import type { GoalType } from './lib/players';
+import { packageName } from './lib/naming';
+import type { Compare } from './components/Analysis';
 
 /**
  * Bereiche der Auswertung. Neue Bereiche (z. B. Entstehung, Abschluss) hier ergänzen:
@@ -20,16 +22,29 @@ interface SectionDef {
   title: string;
   /** Nur für eigene Tore sinnvoll (z. B. Spieler): bei Gegentoren deaktiviert. */
   onlyTore?: boolean;
-  render: (l: Loaded, side: GoalType) => JSX.Element | null;
+  render: (l: Loaded, side: GoalType, ctx: { cmp: Compare | null; nameA: string }) => JSX.Element | null;
 }
 const SECTIONS: SectionDef[] = [
-  { id: 'uebersicht', title: 'Übersicht', render: (l, side) => l.sc && <Overview scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
-  { id: 'abschluesse', title: 'Abschlüsse', render: (l, side) => l.sc && <Shots scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
-  { id: 'assists', title: 'Assists', render: (l, side) => l.sc && <Assists scenes={l.sc.scenes} side={side} clips={l.pkg.clips} /> },
+  { id: 'uebersicht', title: 'Übersicht', render: (l, side, c) => l.sc && <Overview scenes={l.sc.scenes} side={side} clips={l.pkg.clips} {...c} /> },
+  { id: 'abschluesse', title: 'Abschlüsse', render: (l, side, c) => l.sc && <Shots scenes={l.sc.scenes} side={side} clips={l.pkg.clips} {...c} /> },
+  { id: 'assists', title: 'Assists', render: (l, side, c) => l.sc && <Assists scenes={l.sc.scenes} side={side} clips={l.pkg.clips} {...c} /> },
   { id: 'spieler', title: 'Spieler', onlyTore: true, render: (l) => l.sc && <Players scenes={l.sc.scenes} clips={l.pkg.clips} /> },
 ];
 
 export interface Loaded { pkg: LoadedPackage; realm: RealmFile; sc: SportsCodeData | null; scError: string | null }
+
+/** Name eines Pakets, per Klick änderbar. */
+function NameEdit({ value, onChange, cls }: { value: string; onChange: (v: string) => void; cls: string }) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState(value);
+  useEffect(() => { setV(value); }, [value]);
+  if (edit) {
+    const done = () => { setEdit(false); if (v.trim()) onChange(v.trim()); else setV(value); };
+    return <input className={`nameedit ${cls}`} value={v} autoFocus onChange={(e) => setV(e.target.value)} onBlur={done}
+      onKeyDown={(e) => { if (e.key === 'Enter') done(); if (e.key === 'Escape') { setV(value); setEdit(false); } }} aria-label="Name des Pakets" />;
+  }
+  return <button type="button" className={`namebtn ${cls}`} onClick={() => setEdit(true)} title="Namen ändern"><span className="sw" />{value} <span aria-hidden="true">✎</span></button>;
+}
 
 export default function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -40,6 +55,13 @@ export default function App() {
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   /** Tore oder Gegentore – es wird nie beides zusammen angezeigt. */
   const [side, setSide] = useState<GoalType>('tor');
+  /** Vergleichspaket (zweite Datenbank) und Namen beider Pakete. */
+  const [cmpL, setCmpL] = useState<Loaded | null>(null);
+  const [cmpOn, setCmpOn] = useState(true);
+  const [names, setNames] = useState<[string, string]>(['', '']);
+  const [cmpLoader, setCmpLoader] = useState(false);
+  const target = useRef<'A' | 'B'>('A');
+  useEffect(() => { target.current = cmpLoader ? 'B' : 'A'; }, [cmpLoader]);
 
   const toggle = (id: string) => setClosed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const goTo = (id: string) => {
@@ -55,7 +77,15 @@ export default function App() {
       const realm = readRealm(pkg.realm);
       let sc: SportsCodeData | null = null; let scError: string | null = null;
       try { sc = extractSportsCode(realm); } catch (e) { scError = (e as Error).message; }
+      const name = packageName(sc?.scenes ?? [], pkg.source);
+      if (target.current === 'B') {
+        if (scError || !sc) throw new Error(scError ?? 'Das Vergleichspaket konnte nicht gelesen werden.');
+        setCmpL({ pkg, realm, sc, scError }); setCmpOn(true); setCmpLoader(false);
+        setNames((n) => [n[0], name === n[0] ? `${name} (Vergleich)` : name]);
+        return;
+      }
       setLoaded({ pkg, realm, sc, scError }); setClosed(new Set()); setActive(SECTIONS[0].id); setSide('tor');
+      setNames((n) => [name, n[1]]);
       window.scrollTo(0, 0);
     } catch (e) {
       setError((e as Error).message || String(e));
@@ -98,7 +128,10 @@ export default function App() {
           {loaded && (
             <div className="actions">
               <span className="src">{loaded.pkg.source}</span>
-              <button className="btn" type="button" onClick={() => { setLoaded(null); setError(null); }}>Anderes Paket laden</button>
+              {!cmpL
+                ? <button className="btn y" type="button" onClick={() => { setError(null); setCmpLoader(true); }}>Vergleichspaket laden</button>
+                : <button className="btn" type="button" onClick={() => setCmpL(null)} title={`${cmpL.pkg.source} entfernen`}>Vergleich entfernen</button>}
+              <button className="btn" type="button" onClick={() => { setLoaded(null); setCmpL(null); setError(null); }}>Anderes Paket laden</button>
             </div>
           )}
         </div>
@@ -120,6 +153,16 @@ export default function App() {
                   onClick={(e) => { e.preventDefault(); if (!off) goTo(s.id); }}>{s.title}</a>
               );
             })}
+            {cmpL && (
+              <div className="legend">
+                <label className="cmpsw"><input type="checkbox" checked={cmpOn} onChange={(e) => setCmpOn(e.target.checked)} /> Vergleich</label>
+                {cmpOn && <>
+                  <NameEdit cls="a" value={names[0]} onChange={(v) => setNames((n) => [v, n[1]])} />
+                  <span className="muted">gegen</span>
+                  <NameEdit cls="b" value={names[1]} onChange={(v) => setNames((n) => [n[0], v])} />
+                </>}
+              </div>
+            )}
           </div>
         </nav>
       )}
@@ -129,7 +172,10 @@ export default function App() {
             <Panel key={s.id} id={s.id} title={s.title} info={s.onlyTore ? undefined : (side === 'tor' ? 'Tore' : 'Gegentore')}
               open={!closed.has(s.id)} onToggle={() => toggle(s.id)}
               disabled={s.onlyTore && side !== 'tor' ? 'Nur bei Toren verfügbar. Oben auf „Tore“ umschalten.' : undefined}>
-              {s.render(loaded, side)}
+              {s.render(loaded, side, {
+                nameA: names[0],
+                cmp: cmpL?.sc && cmpOn ? { scenes: cmpL.sc.scenes, clips: cmpL.pkg.clips, name: names[1] } : null,
+              })}
             </Panel>
           ))}
         </main>
@@ -138,7 +184,21 @@ export default function App() {
           <DropZone busy={busy} error={error} dragging={dragging} onFiles={onFiles} />
         </main>
       )}
-      {dragging && <div className="dropveil"><div>Loslassen zum Laden</div></div>}
+      {cmpLoader && (
+        <div className="vmodal" role="dialog" aria-modal="true" aria-label="Vergleichspaket laden" onClick={(e) => { if (e.target === e.currentTarget) setCmpLoader(false); }}>
+          <div className="vbox">
+            <div className="vhead">
+              <div>
+                <div className="vtitle">Vergleichspaket laden</div>
+                <div className="vsub">Zum Beispiel die Vorsaison. Alle Cards zeigen dann die Anteile beider Pakete nebeneinander.</div>
+              </div>
+              <button type="button" className="btn" onClick={() => setCmpLoader(false)} aria-label="Schließen">✕</button>
+            </div>
+            <DropZone busy={busy} error={error} dragging={dragging} onFiles={onFiles} />
+          </div>
+        </div>
+      )}
+      {dragging && <div className="dropveil"><div>{cmpLoader ? 'Loslassen: Vergleichspaket laden' : 'Loslassen zum Laden'}</div></div>}
     </>
   );
 }

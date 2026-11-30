@@ -308,3 +308,42 @@ section.panel.off .panelhead{cursor:default}
 .duo-n.dim{opacity:.35}
 .duo-num{fill:var(--onyellow);font-family:var(--display);font-weight:800;font-size:15px;text-anchor:middle;pointer-events:none}
 .duo-name{fill:var(--fg);font-size:12px;font-weight:600;text-anchor:middle;pointer-events:none}
+
+/* ---- Vergleich ---- */
+.bars.cmp .brow{grid-template-columns:minmax(80px,34%) 1fr auto 40px}
+.bt2{display:flex;flex-direction:column;gap:3px}
+.bt2 .bt{height:9px}
+.bf.b{background:#8d8c86}
+.bv2{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;font-size:.8rem;line-height:1.2;white-space:nowrap}
+.bv2 b{font-weight:700}
+.bv2 small{color:var(--muted)}
+.bv2 .vbb{color:#b5b4ae}
+.bd{font-variant-numeric:tabular-nums;font-weight:700;font-size:.8rem;text-align:right;color:var(--muted)}
+.bd.up{color:var(--yellow)}
+.bd.down{color:#ff8c7a}
+.bars li.none .bf.b{background:#5a5955}
+.card.wide2{grid-column:span 2}
+@media (max-width:700px){.card.wide2{grid-column:1/-1}}
+.pfields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pfig{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pfig figcaption{text-align:center;font-size:.8rem;color:var(--muted);font-weight:600}
+.pfig:first-child figcaption{color:var(--yellow)}
+.pitch .zn.zp{font-size:13px}
+.ins.veraenderung .ii{color:#fff}
+.settabs{align-self:flex-start;margin:0}
+.fact.cmpf{border-color:#8d8c86}
+.duopair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duopair .card.wide{grid-column:auto;margin-top:0}
+@media (max-width:900px){.duopair{grid-template-columns:1fr}}
+.legend{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;font-size:.85rem;padding-left:12px}
+.cmpsw{display:flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.cmpsw input{accent-color:var(--yellow)}
+.namebtn{display:flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:5px;padding:4px 8px;color:var(--fg);font-weight:600;cursor:pointer;white-space:nowrap}
+.namebtn:hover{border-color:var(--muted)}
+.namebtn span[aria-hidden]{color:var(--muted);font-size:.75rem}
+.namebtn .sw{width:10px;height:10px;border-radius:2px;border:0;margin:0}
+.namebtn.a .sw{background:var(--yellow)}
+.namebtn.b .sw{background:#8d8c86}
+.nameedit{background:var(--panel2);border:1px solid var(--yellow);border-radius:5px;padding:4px 8px;width:130px;color:var(--fg)}
+.vbox .drop{padding:32px 16px}
+.vbox .help{display:none}

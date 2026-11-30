@@ -1,7 +1,7 @@
 import { MIN_SCENES, type Insight } from '../lib/insights';
 import type { Picker, PickOpts } from './SceneList';
 
-const ICON: Record<Insight['kind'], string> = { dominanz: '▲', kombination: '＋', vergleich: '⇄', luecke: '?' };
+const ICON: Record<Insight['kind'], string> = { dominanz: '▲', kombination: '＋', vergleich: '⇄', luecke: '?', veraenderung: 'Δ' };
 
 /**
  * Kasten „Auffälligkeiten“: automatisch erzeugte Sätze, stärkste zuerst.

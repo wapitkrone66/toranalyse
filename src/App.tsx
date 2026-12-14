@@ -13,6 +13,7 @@ import type { GoalType } from './lib/players';
 import { packageName } from './lib/naming';
 import { lockAgain } from './components/Lock';
 import type { Compare } from './components/Analysis';
+import StaffPdf, { PlayerTable, printStaff } from './components/StaffPdf';
 
 /**
  * Bereiche der Auswertung. Neue Bereiche (z. B. Entstehung, Abschluss) hier ergänzen:
@@ -132,6 +133,8 @@ export default function App() {
               {!cmpL
                 ? <button className="btn y" type="button" onClick={() => { setError(null); setCmpLoader(true); }}>Vergleichspaket laden</button>
                 : <button className="btn" type="button" onClick={() => setCmpL(null)} title={`${cmpL.pkg.source} entfernen`}>Vergleich entfernen</button>}
+              {!loaded.scError && <button className="btn y" type="button" onClick={() => printStaff(names[0])}
+                title="Tore und Gegentore als PDF (im Druckdialog „Als PDF sichern“ wählen). Geschlossene Bereiche fehlen im PDF.">PDF für Staff</button>}
               <button className="btn" type="button" onClick={() => { setLoaded(null); setCmpL(null); setError(null); }}>Anderes Paket laden</button>
             </div>
           )}
@@ -186,6 +189,17 @@ export default function App() {
           <DropZone busy={busy} error={error} dragging={dragging} onFiles={onFiles} />
         </main>
       )}
+      {loaded?.sc && (() => {
+        const sc = loaded.sc;
+        const cmp: Compare | null = cmpL?.sc && cmpOn ? { scenes: cmpL.sc.scenes, clips: cmpL.pkg.clips, name: names[1] } : null;
+        return (
+          <StaffPdf scenes={sc.scenes} name={names[0]} cmpName={cmp?.name ?? null}
+            sections={SECTIONS.filter((s) => !closed.has(s.id)).map((s) => ({
+              id: s.id, title: s.title, onlyTore: s.onlyTore,
+              render: (side) => (s.id === 'spieler' ? <PlayerTable scenes={sc.scenes} /> : s.render(loaded, side, { cmp, nameA: names[0] })),
+            }))} />
+        );
+      })()}
       {cmpLoader && (
         <div className="vmodal" role="dialog" aria-modal="true" aria-label="Vergleichspaket laden" onClick={(e) => { if (e.target === e.currentTarget) setCmpLoader(false); }}>
           <div className="vbox">

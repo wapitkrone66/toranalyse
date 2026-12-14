@@ -365,3 +365,33 @@ section.panel.off .panelhead{cursor:default}
 .lockbtn{padding:6px 10px;font-size:.8rem;color:var(--muted)}
 .lockbtn.alone{margin-left:auto}
 @media print{.lockbtn{display:none}}
+
+/* ---- PDF für Staff (nur beim Drucken mit body.print-staff) ---- */
+.staffpdf{display:none}
+@media print{
+  body.print-staff .top,body.print-staff .tabs,body.print-staff main{display:none !important}
+  body.print-staff .staffpdf{display:block}
+  .staffpdf .printonly,.staffpdf .fbar{display:none !important}
+  .scover{height:270mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;break-after:page;border-top:6px solid var(--yellow)}
+  .scover img{width:150px;height:150px;margin-bottom:10px}
+  .sctitle{font-family:var(--display);font-weight:800;font-size:3.4rem;text-transform:uppercase;color:var(--yellow);line-height:1}
+  .scname{font-family:var(--display);font-weight:700;font-size:2.4rem;text-transform:uppercase}
+  .sccmp{color:var(--muted);font-size:1.3rem}
+  .scfacts{display:flex;gap:40px;margin-top:24px}
+  .scfacts div{display:flex;flex-direction:column;align-items:center;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .scfacts b{font-family:var(--display);font-size:4.5rem;line-height:1;color:var(--fg);letter-spacing:0}
+  .scdate{margin-top:30px;color:var(--muted);font-size:1rem}
+  .spart{break-before:page}
+  .spart:first-of-type{break-before:auto}
+  .spartt{font-family:var(--display);font-weight:800;font-size:2.6rem;text-transform:uppercase;background:var(--yellow);color:var(--onyellow);padding:6px 14px;border-radius:6px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .spartt span{font-size:1.3rem}
+  .ssec{margin-bottom:18px}
+  .ssec + .ssec{break-before:page}
+  .ssech{border-bottom:2px solid var(--yellow);padding-bottom:3px;margin-bottom:10px;break-after:avoid}
+  .ssech span{color:var(--yellow);font-size:1.1rem;margin-left:6px}
+  .staffpdf .duopair{grid-template-columns:1fr 1fr}
+  .staffpdf .card.wide{break-inside:avoid}
+  .ptable{width:100%;font-size:1rem}
+  .ptable td,.ptable th{padding:5px 8px}
+  .ptable th.num{text-align:right}
+}

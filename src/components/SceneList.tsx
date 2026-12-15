@@ -4,6 +4,7 @@ import type { Scene } from '../lib/sportscode';
 import { labelsOf, pretty } from '../lib/players';
 import { NONE, NONE_TEXT, type Pick } from './Bars';
 import ClipPlayer from './ClipPlayer';
+import VideoExport from './VideoExport';
 
 export interface SceneRow { s: Scene; role?: string }
 export interface Column { head: string; cell: (r: SceneRow) => ReactNode; cls?: string }
@@ -69,7 +70,13 @@ function ScenesModal({ title, filters, sets, columns, clip, onClose }: {
   const { rows, clips } = sets[si];
   const firstOf = (i: number) => { const x = sets[i].rows.findIndex((r) => sets[i].clips.has(r.s.id)); return x >= 0 ? x : null; };
   const [cur, setCur] = useState<number | null>(firstOf(0));
-  const pickSet = (i: number) => { setSi(i); setCur(firstOf(i)); };
+  // Auswahl für den Video-Export: anfangs alle Szenen mit Video
+  const allWithVideo = (i: number) => new Set(sets[i].rows.flatMap((r, k) => (sets[i].clips.has(r.s.id) ? [k] : [])));
+  const [sel, setSel] = useState<Set<number>>(() => allWithVideo(0));
+  const pickSet = (i: number) => { setSi(i); setCur(firstOf(i)); setSel(allWithVideo(i)); };
+  const withVideo = allWithVideo(si);
+  const toggleSel = (k: number) => setSel((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const allOn = withVideo.size > 0 && [...withVideo].every((k) => sel.has(k));
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -103,6 +110,10 @@ function ScenesModal({ title, filters, sets, columns, clip, onClose }: {
             ))}
           </div>
         )}
+        {withVideo.size > 0 && (
+          <VideoExport fileName={`Toranalyse ${sets[si].name} – ${title.split(' · ')[0]} (${sel.size} ${sel.size === 1 ? 'Szene' : 'Szenen'})`}
+            items={rows.flatMap((row, k) => (sel.has(k) ? [{ files: clips.get(row.s.id) ?? [], ...clip(row) }] : []))} />
+        )}
         {r && info && (
           <>
             <ClipPlayer key={si} id={`${si}-${r.s.id}`} files={clips.get(r.s.id) ?? []} />
@@ -117,10 +128,21 @@ function ScenesModal({ title, filters, sets, columns, clip, onClose }: {
         {!rows.length ? <p className="empty">Keine Szenen für diese Filter.</p> : (
           <div className="tbl mtbl">
             <table>
-              <thead><tr><th>Clip</th>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
+              <thead><tr>
+                {withVideo.size > 0 && (
+                  <th className="selc"><input type="checkbox" checked={allOn} aria-label="Alle Szenen für den Video-Export auswählen"
+                    title="Alle / keine für den Video-Export" onChange={() => setSel(allOn ? new Set() : withVideo)} /></th>
+                )}
+                <th>Clip</th>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
               <tbody>
                 {rows.map((row, i) => (
                   <tr key={`${row.role ?? ''}-${row.s.key}`} className={i === cur ? 'cur' : undefined}>
+                    {withVideo.size > 0 && (
+                      <td className="selc">
+                        {withVideo.has(i) && <input type="checkbox" checked={sel.has(i)} onChange={() => toggleSel(i)}
+                          aria-label={`Für Video-Export auswählen: ${clip(row).title}`} />}
+                      </td>
+                    )}
                     <td>
                       {clips.has(row.s.id)
                         ? <button type="button" className="play" onClick={() => setCur(i)} aria-label={`Clip abspielen: ${clip(row).title}`}>▶</button>

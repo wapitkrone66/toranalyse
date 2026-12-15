@@ -395,3 +395,12 @@ section.panel.off .panelhead{cursor:default}
   .ptable td,.ptable th{padding:5px 8px}
   .ptable th.num{text-align:right}
 }
+/* Video-Export im Szenen-Popup */
+.vexp{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:.2rem 0 .8rem}
+.vexp-opt{display:flex;align-items:center;gap:.35rem;font-size:.9rem;cursor:pointer}
+.vexp-ok a{color:var(--yellow)}
+.vexp-err{color:var(--bad)}
+.vexp-bar{flex:1 1 220px;max-width:420px;height:10px;border-radius:5px;background:#333;overflow:hidden}
+.vexp-bar>div{height:100%;background:var(--yellow);transition:width .2s}
+.selc{width:1.8rem;text-align:center}
+.selc input{accent-color:var(--yellow);cursor:pointer}
